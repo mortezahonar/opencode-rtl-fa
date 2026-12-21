@@ -1,30 +1,52 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "opencode-rtl-fa",
-  "version": "1.0.0",
-  "description": "Persian and RTL output guard plugin for opencode: answers in Persian, laid out right to left, enforced at the output layer.",
+  "version": "1.1.0",
+  "description": "Persian-first RTL support for OpenCode 2: system guidance, bidi isolation, safe stream rewriting and TUI checks.",
   "type": "module",
-  "main": "index.ts",
+  "license": "GPL-2.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mortezahonar/opencode-rtl-fa.git"
+  },
+  "main": "./dist/server.js",
   "exports": {
-    ".": "./index.ts"
+    ".": "./dist/index.js",
+    "./server": "./dist/server.js",
+    "./tui": "./dist/tui.js"
   },
   "files": [
+    "dist",
+    "src",
+    "index.js",
     "index.ts",
+    "tui.js",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
   ],
+  "engines": {
+    "opencode": ">=2.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/*.test.js",
+    "test:legacy": "bun test tests"
+  },
   "keywords": [
     "opencode",
     "opencode-plugin",
     "rtl",
+    "bidi",
     "persian",
     "farsi",
-    "bidi"
+    "arabic",
+    "hebrew"
   ],
-  "license": "GPL-2.0-or-later",
-  "peerDependencies": {
-    "@opencode-ai/plugin": "*"
-  },
-  "scripts": {
-    "test": "bun test"
+  "devDependencies": {
+    "@opencode/plugin": "^2.0.17",
+    "@types/node": "^22.15.3",
+    "typescript": "^5.8.3"
   }
 }

@@ -1,119 +1,116 @@
-‏## ‏پلاگین opencode-rtl-fa
+# opencode-rtl-fa
 
-‏پاسخ‌های اوپن‌کد را فارسی و راست‌چین می‌کند.
-‏مدل را به فارسی فکر کردن و فارسی نوشتن وادار می‌کند.
-‏و برای متن پاسخ، راست‌چینی به اطاعت مدل واگذار نشده است.
+پلاگین پشتیبانی فارسی و راست‑چین برای OpenCode 2.
 
-‏## ‏این پلاگین چه می‌کند
+نسخهٔ ۱.X فقط دو لایهٔ ساده داشت: یک یادآور در system prompt و اضافه کردن U+200F به آغاز خطوط.
+نسخهٔ ۱.۱.۰ بر اساس معماری دقیق‌تر [opencode-rtl](https://github.com/razavioo/opencode-rtl) بازنویسی شد تا با OpenCode 2 هماهنگ باشد و متن فنی را دستکاری نکند.
 
-‏دو لایهٔ مستقل دارد.
-‏لایهٔ اول، پیش از هر درخواست، یک یادآور کوتاه و امری به انتهای دستورهای سیستمی می‌چسباند تا مدل فارسی و راست‌چین بنویسد و استدلالش را هم فارسی انجام دهد.
-‏لایهٔ دوم، پس از تولید پاسخ، متن نهایی را می‌گیرد و به هر سطر بیرون از بلوک کد نشانهٔ راست‌چین `U+200F` می‌دهد.
-‏لایهٔ دوم به مدل وابسته نیست؛ خودش متن را اصلاح می‌کند.
+## آنچه انجام میدهد
 
-‏## ‏نصب
+- دستورالعمل RTL را از طریق `session.hook("context")` به system prompt اضافه میکند.
+- وقتی کاربر فارسی مینویسد، مدل را به فکر کردن و نوشتن فارسی تشویق میکند، بدون اینکه زبان کد یا مسیرها را تغییر دهد.
+- متن کاربر را هنگام ورود و در پیامهای ارسالی به مدل، با Unicode bidi isolate جدا میکند تا قطعات LTR در میان فارسی خوانا بمانند.
+- متن دستیار را در جریان SSE ارائهدهنده بازنویسی میکند؛ چون OpenCode 2 هوک `experimental.text.complete` را حذف کرده است.
+- بلوکهای کد، کدهای تودرتو، دستورات، مسیرها، URLها و لاگها را دستکاری نمیکند.
+- گزینهٔ اختیاری جداسازی خروجی ابزار و متغیرهای محیطی `OPENCODE_RTL_*` را دارد.
+- دو دستور TUI برای بررسی وضعیت و تشخیص جهت ثبت میکند.
 
-‏دو راه دارد.
+## نصب
 
-‏راه اول، از npm. نام بسته را در فهرست پلاگین‌های کانفیگ بگذار:
+از npm:
 
 ```json
 {
-  "plugin": ["opencode-rtl-fa"]
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["opencode-rtl-fa"]
 }
 ```
 
-‏اوپن‌کد خودش بسته را با bun نصب می‌کند و در این مسیر کش می‌کند:
+یا از یک کپی محلی:
 
-```
-~/.cache/opencode/node_modules/
-```
-
-‏راه دوم، نصب محلی. فایل `index.ts` را در پوشهٔ پلاگین‌های کانفیگ خودت بگذار:
-
-```
-~/.config/opencode/plugins/
+```bash
+cd /path/to/opencode-rtl-fa
+npm install
+npm run build
 ```
 
-‏یا در پوشهٔ پروژه:
-
-```
-.opencode/plugins/
-```
-
-‏در هر دو حالت، پس از تغییر باید اوپن‌کد را کامل ببندی و باز کنی. کانفیگ و پلاگین‌ها فقط هنگام راه‌اندازی خوانده می‌شوند.
-
-‏## ‏تنظیمات
-
-‏گزینه‌ها اختیاری‌اند:
+سپس در کانفیگ:
 
 ```json
 {
-  "plugin": [
-    [
-      "opencode-rtl-fa",
-      {
-        "reminder": true,
-        "enforce": true,
-        "log": "/tmp/opencode-rtl-fa.log"
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    {
+      "package": "/absolute/path/to/opencode-rtl-fa",
+      "options": {
+        "language": "auto",
+        "systemGuidance": true,
+        "isolateUserMessages": "auto",
+        "isolateAssistantText": "auto",
+        "isolateToolOutput": "off",
+        "alignRtlParagraphs": false,
+        "notifyOnStart": true
       }
-    ]
+    }
   ]
 }
 ```
 
-‏توضیح گزینه‌ها:
+برای بارگذاری پلاگین محلی، فایلهای `index.js` و `tui.js` در ریشهٔ پوشه لازم است؛ OpenCode هنگام خواندن پلاگین محلی فقط به این دو نام نگاه میکند و `main`/`exports` را نادیده میگیرد.
 
-‏`reminder` یادآور را به دستورهای سیستمی تزریق می‌کند. پیش‌فرض `true`.
-‏`enforce` متن نهایی را قهری راست‌چین می‌کند. پیش‌فرض `true`.
-‏`log` اگر مسیری بدهی، برای هر اقدام یک سطر در آن فایل نوشته می‌شود. برای عیب‌یابی خوب است.
-‏`reminderText` متن دلخواه تو را جای یادآور پیش‌فرض می‌گذارد.
+تغییرات کانفیگ زنده اعمال میشوند. اگر کد پلاگین محلی را عوض کردید، `/reload` بزنید یا OpenCode را دوباره باز کنید.
 
-‏## ‏آنچه پلاگین انجام نمی‌دهد
+## تنظیمات
 
-‏رابط خود اوپن‌کد را ترجمه نمی‌کند. منوها، دکمه‌ها و پیام‌های داخلی برنامه بیرون از دسترس پلاگین‌ها هستند.
-‏پس اگر دنبال فارسی شدن منوها هستی، این بسته آن کار را نمی‌کند.
+| گزینه | پیشفرض | توضیح |
+| --- | --- | --- |
+| `enabled` | `true` | خاموش کردن تمام رفتارها. |
+| `language` | `"auto"` | `"auto"`, `"none"` یا کد زبان RTL مانند `fa`. |
+| `systemGuidance` | `true` | متن پیشفرض یا متن دلخواه system prompt. |
+| `isolateUserMessages` | `"auto"` | جداسازی متن کاربر هنگام ورود و ارسال به مدل. |
+| `isolateAssistantText` | `"auto"` | بازنویسی متن دستیار داخل جریان SSE. |
+| `isolateToolOutput` | `"off"` | جداسازی خروجی ابزار؛ برای کپی دقیق خاموش بماند. |
+| `minRtlRatio` | `0.2` | حداقل نسبت کاراکتر RTL برای تشخیص خودکار. |
+| `minRtlCharacters` | `2` | حداقل تعداد کاراکتر RTL. |
+| `digitMode` | `"preserve"` | `"preserve"`, `"latin"`, `"arabic-indic"`, `"eastern-arabic"`. |
+| `forceDirection` | `"auto"` | اجبار جهت `"rtl"` یا `"ltr"`. |
+| `alignRtlParagraphs` | `false` | شکستن و راستچین کردن پاراگرافها در ترمینال. |
+| `rtlWrapColumn` / `rtlAlignColumn` | `96` | تنظیمات تراز ترمینال. |
+| `wrapRtlMarkdown` | `"off"` | پوشش تجربی `<div dir="rtl">`; پیشفرض خاموش. |
+| `directionEnv` | `true` | ارسال متغیرهای `OPENCODE_RTL_*` به ابزار shell. |
+| `includeLanguageHint` | `true` | اضافه کردن خط زبان به system prompt. |
+| `notifyOnStart` | `false` | نمایش toast هنگام بارگذاری. |
+| `debug` | `false` | ثبت جزئیات در لاگ OpenCode. |
 
-‏## ‏محدودیت صریح
+## دستورات
 
-‏لایهٔ دوم به یک هوک آزمایشی اوپن‌کد تکیه دارد. اگر نسخهٔ تو آن هوک را صدا نزند، فقط لایهٔ اول کار می‌کند و تضمین قهری برقرار نمی‌شود.
-‏برای بررسی، گزینهٔ `log` را بده و پر شدن فایل را ببین.
+- `/rtl-fa-status` — نمایش تنظیمات فعال.
+- `/rtl-fa-sample` — اجرای تشخیص جهت روی یک نمونهٔ مختلط فارسی/انگلیسی.
 
-‏متن فکر کردن (reasoning) با هیچ هوکی بازنویسی نمی‌شود.
-‏در کد اوپن‌کد، هوک `experimental.text.complete` فقط در شاخهٔ `case "text-end"` صدا زده می‌شود و بخش متن با `type: "text"` ساخته می‌شود؛ یعنی این هوک به بخش reasoning دست نمی‌زند.
-‏پس فارسی بودن فکر کردن فقط از راه یادآور دستوری قابل تعقیب است، نه با اصلاح خودکار متن.
-‏اگر مدل سرسختی کند، فکر کردنش می‌تواند انگلیسی بماند، درحالی‌که متن پاسخ همچنان قهری راست‌چین می‌شود.
-
-‏## ‏آزمون
+## بررسی بارگذاری
 
 ```bash
-bun test
+opencode api plugin.list
 ```
 
-‏## ‏مجوز
+باید `opencode-rtl-fa` با `features.server: true`، `features.tui: true` و `status: "active"` دیده شود.
+توجه: `opencode plugin list` فقط بستههای نصبشده با `opencode plugin add` را نشان میدهد، نه ورودیهای محلی کانفیگ.
 
-‏GNU General Public License, version 2 or any later version.
-‏متن کامل در فایل `LICENSE` است.
-‏Copyright (C) 2026 Morteza Honar
-
----
-
-## ‏English
-
-‏A plugin for opencode that makes answers Persian and right to left.
-
-‏It has two layers. One appends a short imperative reminder to the end of the system prompt, asking the model to think and write in Persian. The other rewrites the finished text of every reply and puts `U+200F` (RLM) in front of every line outside a fenced code block, so the text is laid out right to left. The second layer does not depend on the model obeying anything.
-
-‏Install it by adding the package name to the `plugin` array in your config:
-
-```json
-{
-  "plugin": ["opencode-rtl-fa"]
-}
+```bash
+npm run typecheck
+npm test
 ```
 
-‏It does not translate the opencode interface itself; menus and built-in messages are out of reach for plugins.
+## محدودیتها
 
-‏The reasoning stream cannot be rewritten by any hook: in the opencode source, `experimental.text.complete` is triggered only from the `case "text-end"` branch, whose part is created with `type: "text"`. Persian reasoning therefore relies on the prompt layer alone, not on enforcement.
+- منوها و متنهای داخلی OpenCode ترجمه نمیشوند؛ پلاگینها به آنها دسترسی ندارند.
+- جریان reasoning قابل بازنویسی با هوک نیست؛ فارسی بودن آن فقط از طریق system prompt دنبال میشود.
+- جداسازی متن دستیار به پروتکل جریان ارائهدهنده بستگی دارد: Anthropic Messages، OpenAI Chat Completions، OpenAI Responses و Gemini پشتیبانی میشوند. سایر پروتکلها بدون تغییر رد میشوند.
+- ترمینال، فونت و نحوهٔ حرکت مکاننما هنوز تحت کنترل OpenCode و ترمینال شماست.
+- توابع `forceRtl` و `RTL_REMINDER` فقط سازگاری با نسخهٔ ۱.X را حفظ میکنند و منسوخاند.
 
-‏Licensed under the GNU General Public License, version 2 or any later version.
+## مجوز
+
+GPL-2.0-or-later. بخشی از منطق RTL از پروژهٔ MIT [`razavioo/opencode-rtl`](https://github.com/razavioo/opencode-rtl) اقتباس شده است؛ اطلاعات بیشتر در [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) است.
+
+Copyright (C) 2026 Morteza Honar
