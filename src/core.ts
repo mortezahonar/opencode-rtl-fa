@@ -34,6 +34,8 @@ export type RtlPluginOptions = {
   rtlWrapColumn?: number
   rtlAlignColumn?: number
   wrapRtlMarkdown?: RtlWrapper
+  avoidLeadingEnglish?: boolean
+  leadingPersianPrefix?: string
   directionEnv?: boolean
   includeLanguageHint?: boolean
   notifyOnStart?: boolean
@@ -55,6 +57,8 @@ export type NormalizedRtlOptions = {
   rtlWrapColumn: number
   rtlAlignColumn: number
   wrapRtlMarkdown: RtlWrapper
+  avoidLeadingEnglish: boolean
+  leadingPersianPrefix: string
   directionEnv: boolean
   includeLanguageHint: boolean
   notifyOnStart: boolean
@@ -134,6 +138,8 @@ const DEFAULT_OPTIONS: NormalizedRtlOptions = {
   rtlWrapColumn: 96,
   rtlAlignColumn: 96,
   wrapRtlMarkdown: "off",
+  avoidLeadingEnglish: false,
+  leadingPersianPrefix: "پاسخ:",
   directionEnv: true,
   includeLanguageHint: true,
   notifyOnStart: false,
@@ -157,6 +163,8 @@ export function normalizeOptions(input: unknown): NormalizedRtlOptions {
     rtlWrapColumn: Math.trunc(readNumber(raw.rtlWrapColumn, DEFAULT_OPTIONS.rtlWrapColumn, 20, 240)),
     rtlAlignColumn: Math.trunc(readNumber(raw.rtlAlignColumn, DEFAULT_OPTIONS.rtlAlignColumn, 20, 240)),
     wrapRtlMarkdown: readRtlWrapper(raw.wrapRtlMarkdown, DEFAULT_OPTIONS.wrapRtlMarkdown),
+    avoidLeadingEnglish: readBoolean(raw.avoidLeadingEnglish, DEFAULT_OPTIONS.avoidLeadingEnglish),
+    leadingPersianPrefix: readPrefix(raw.leadingPersianPrefix, DEFAULT_OPTIONS.leadingPersianPrefix),
     directionEnv: readBoolean(raw.directionEnv, DEFAULT_OPTIONS.directionEnv),
     includeLanguageHint: readBoolean(raw.includeLanguageHint, DEFAULT_OPTIONS.includeLanguageHint),
     notifyOnStart: readBoolean(raw.notifyOnStart, DEFAULT_OPTIONS.notifyOnStart),
@@ -360,6 +368,24 @@ export function hasDirectionalIsolates(text: string): boolean {
   return ISOLATES.test(text)
 }
 
+const LEADING_MARKUP = /^(\s*(?:(?:#{1,6}[ \t]+)|(?:>[ \t]?)|(?:[-*+][ \t]+)|(?:\d+\.[ \t]+))*(?:(?:\*\*|__|\*|_|~~))?)/u
+const LEADING_ENGLISH_WORD = /^[A-Za-z][A-Za-z0-9'\u2019_-]*/u
+
+/**
+ * Adds a Persian prefix when an assistant reply would otherwise begin with an
+ * English word. Leading whitespace and Markdown markers are preserved so the
+ * guard does not break headings, lists, quotes or emphasis.
+ */
+export function guardLeadingEnglish(text: string, prefix: string): string {
+  if (!text) return text
+  const cleanedPrefix = prefix.trim()
+  if (!cleanedPrefix) return text
+  const leading = text.match(LEADING_MARKUP)?.[1] ?? ""
+  const rest = text.slice(leading.length)
+  if (!LEADING_ENGLISH_WORD.test(rest)) return text
+  return `${leading}${cleanedPrefix} ${rest}`
+}
+
 export function systemPrompt(options: NormalizedRtlOptions): string | undefined {
   if (!options.enabled || options.systemGuidance === false) return undefined
   if (options.language === "none") return undefined
@@ -376,6 +402,10 @@ export function systemPrompt(options: NormalizedRtlOptions): string | undefined 
     "For mixed RTL/LTR text, keep technical tokens close to their explanation and avoid reordering punctuation around code spans.",
     "Do not insert bidi control characters manually; the plugin handles visual layout.",
   ]
+
+  if (options.avoidLeadingEnglish) {
+    guidance.push("When the user writes Persian, start every reply with a Persian word; never start a reply with an English word.")
+  }
 
   if (options.includeLanguageHint) {
     guidance.splice(1, 0, `RTL language context: ${language}.`)
@@ -424,6 +454,7 @@ export function statusText(options: NormalizedRtlOptions): string {
     `force=${options.forceDirection}`,
     `align=${String(options.alignRtlParagraphs)}`,
     `wrap=${options.wrapRtlMarkdown}`,
+    `opening=${String(options.avoidLeadingEnglish)}`,
   ].join(" ")
 }
 
@@ -769,6 +800,12 @@ function countMatches(text: string, pattern: RegExp) {
 
 function readBoolean(value: unknown, fallback: boolean) {
   return typeof value === "boolean" ? value : fallback
+}
+
+function readPrefix(value: unknown, fallback: string) {
+  if (typeof value !== "string") return fallback
+  const trimmed = value.trim()
+  return trimmed ? trimmed : fallback
 }
 
 function readNumber(value: unknown, fallback: number, min: number, max: number) {

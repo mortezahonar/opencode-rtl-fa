@@ -4,6 +4,7 @@ import {
   analyzeDirection,
   detectLanguage,
   formatRtlText,
+  guardLeadingEnglish,
   hasDirectionalIsolates,
   normalizeOptions,
   stripDirectionalControls,
@@ -167,6 +168,24 @@ test("creates system guidance", () => {
   const prompt = systemPrompt(normalizeOptions({ language: "fa" }))
   assert.ok(prompt?.includes("Persian"))
   assert.ok(prompt?.includes("code blocks"))
+})
+
+test("guards a leading English word without disturbing Markdown markers", () => {
+  assert.equal(guardLeadingEnglish("Hello world", "پاسخ:"), "پاسخ: Hello world")
+  assert.equal(guardLeadingEnglish("  Chisle 3.14.2", "پاسخ:"), "  پاسخ: Chisle 3.14.2")
+  assert.equal(guardLeadingEnglish("## HTTP 200", "پاسخ:"), "## پاسخ: HTTP 200")
+  assert.equal(guardLeadingEnglish("- item one", "پاسخ:"), "- پاسخ: item one")
+  assert.equal(guardLeadingEnglish("**OpenCode**", "پاسخ:"), "**پاسخ: OpenCode**")
+  assert.equal(guardLeadingEnglish("سلام opencode", "پاسخ:"), "سلام opencode")
+  assert.equal(guardLeadingEnglish("```js\nconst x = 1\n```", "پاسخ:"), "```js\nconst x = 1\n```")
+})
+
+test("adds the opening rule to system guidance only when enabled", () => {
+  const off = systemPrompt(normalizeOptions({ language: "fa" }))
+  const on = systemPrompt(normalizeOptions({ language: "fa", avoidLeadingEnglish: true }))
+  assert.ok(off)
+  assert.ok(on?.includes("never start a reply with an English word"))
+  assert.ok(!off.includes("never start a reply with an English word"))
 })
 
 test("uses column-level direction when majority of cells in a column are RTL", () => {

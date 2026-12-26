@@ -10,6 +10,7 @@ import type { Plugin } from "@opencode/plugin"
 import {
   PLUGIN_ID,
   formatRtlText,
+  guardLeadingEnglish,
   hasDirectionalIsolates,
   normalizeOptions,
   statusText,
@@ -84,15 +85,26 @@ const plugin: Plugin.Plugin = {
 
     // Assistant prose. OpenCode 2 has no post-generation text hook, so the
     // provider's own SSE stream is where the text is isolated. See src/stream.ts.
-    if (settings.enabled && settings.isolateAssistantText !== "off") {
+    if (settings.enabled && (settings.isolateAssistantText !== "off" || settings.avoidLeadingEnglish)) {
       await ctx.session.hook("http.response", (event) => {
         if (event.kind !== "primary") return
         if (!event.response.ok) return
-        event.response = rewriteAssistantStream(event.response, (text) =>
-          isolate(text, settings.isolateAssistantText, settings),
-        )
+        let openingChecked = false
+        event.response = rewriteAssistantStream(event.response, (text) => {
+          let prepared = text
+          if (settings.avoidLeadingEnglish && !openingChecked && text.trim()) {
+            openingChecked = true
+            prepared = guardLeadingEnglish(text, settings.leadingPersianPrefix)
+          }
+          return settings.isolateAssistantText === "off"
+            ? prepared
+            : isolate(prepared, settings.isolateAssistantText, settings)
+        })
       })
-      debug("assistant stream isolation active", { mode: settings.isolateAssistantText })
+      debug("assistant stream isolation active", {
+        mode: settings.isolateAssistantText,
+        opening: settings.avoidLeadingEnglish,
+      })
     }
   },
 }

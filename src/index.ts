@@ -6,6 +6,7 @@ export {
   detectLanguage,
   forceRtl,
   formatRtlText,
+  guardLeadingEnglish,
   hasDirectionalIsolates,
   isRtlLanguage,
   languageName,
