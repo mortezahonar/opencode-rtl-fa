@@ -77,6 +77,7 @@ const RLI = "\u2067"
 const LRI = "\u2066"
 const PDI = "\u2069"
 const RLM = "\u200F"
+const ALM = "\u061C"
 const NBSP = "\u00a0"
 
 /**
@@ -139,7 +140,7 @@ const DEFAULT_OPTIONS: NormalizedRtlOptions = {
   rtlAlignColumn: 96,
   wrapRtlMarkdown: "off",
   avoidLeadingEnglish: false,
-  leadingPersianPrefix: "بله",
+  leadingPersianPrefix: ALM,
   directionEnv: true,
   includeLanguageHint: true,
   notifyOnStart: false,
@@ -369,7 +370,7 @@ export function hasDirectionalIsolates(text: string): boolean {
 }
 
 const LEADING_MARKUP = /^([ \t]*(?:(?:#{1,6}[ \t]+)|(?:>[ \t]?)|(?:[-*+][ \t]+)|(?:\d+\.[ \t]+))*(?:(?:\*\*|__|\*|_|~~))?)/u
-const LEADING_BIDI = /^[\u200E\u200F\u202A-\u202E\u2066-\u2069]*/u
+const LEADING_BIDI = /^[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]*/u
 const LEADING_ENGLISH_WORD = /^[A-Za-z][A-Za-z0-9'\u2019_-]*/u
 
 /**
@@ -406,8 +407,8 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
     let rest = line.slice(leading.length)
     const existingControls = rest.match(LEADING_BIDI)?.[0] ?? ""
     const firstIsolate = existingControls.search(/[\u2066\u2067]/u)
-    const firstRlm = existingControls.indexOf(RLM)
-    if (firstIsolate !== -1 && (firstRlm === -1 || firstRlm > firstIsolate)) {
+    const firstAnchor = existingControls.search(/[\u200F\u061C]/u)
+    if (firstIsolate !== -1 && (firstAnchor === -1 || firstAnchor > firstIsolate)) {
       line = `${leading}${RLM}${rest}`
       rest = `${RLM}${rest}`
     }
@@ -418,11 +419,11 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
       parts[index] = line
       continue
     }
-    if (controls.startsWith(RLM)) {
+    if (controls.startsWith(RLM) || controls.startsWith(ALM)) {
       parts[index] = line
       continue
     }
-    const separator = /^[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix) ? "" : " "
+    const separator = /^[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix) ? "" : " "
     parts[index] = `${leading}${cleanedPrefix}${separator}${rest}`
   }
 

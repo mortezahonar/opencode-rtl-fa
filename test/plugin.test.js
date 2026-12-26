@@ -197,7 +197,7 @@ test("prevents an assistant reply from starting with an English word", async () 
     .filter((entry) => entry.type === "content_block_delta")
     .map((entry) => entry.delta.text)
     .join("")
-  assert.equal(text, `${RLM}${RLI}بله Hello world${PDI}`)
+  assert.equal(text, "\u061CHello world")
 })
 
 test("guards every line of a streamed reply", async () => {
@@ -223,7 +223,7 @@ test("guards every line of a streamed reply", async () => {
     .filter((entry) => entry.type === "content_block_delta")
     .map((entry) => entry.delta.text)
     .join("")
-  assert.equal(text, `${RLM}${RLI}بله Hello world\nبله Second line${PDI}`)
+  assert.equal(text, "\u061CHello world\n\u061CSecond line")
 })
 
 test("guards the opening even when assistant isolation is off", async () => {
@@ -250,7 +250,7 @@ test("guards the opening even when assistant isolation is off", async () => {
     .filter((entry) => entry.type === "content_block_delta")
     .map((entry) => entry.delta.text)
     .join("")
-  assert.equal(text, `بله Hello world`)
+  assert.equal(text, "\u061CHello world")
 })
 
 test("honours enabled: false", async () => {
