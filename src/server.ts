@@ -89,13 +89,10 @@ const plugin: Plugin.Plugin = {
       await ctx.session.hook("http.response", (event) => {
         if (event.kind !== "primary") return
         if (!event.response.ok) return
-        let openingChecked = false
         event.response = rewriteAssistantStream(event.response, (text) => {
-          let prepared = text
-          if (settings.avoidLeadingEnglish && !openingChecked && text.trim()) {
-            openingChecked = true
-            prepared = guardLeadingEnglish(text, settings.leadingPersianPrefix)
-          }
+          const prepared = settings.avoidLeadingEnglish
+            ? guardLeadingEnglish(text, settings.leadingPersianPrefix)
+            : text
           return settings.isolateAssistantText === "off"
             ? prepared
             : isolate(prepared, settings.isolateAssistantText, settings)

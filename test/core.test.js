@@ -184,8 +184,43 @@ test("adds the opening rule to system guidance only when enabled", () => {
   const off = systemPrompt(normalizeOptions({ language: "fa" }))
   const on = systemPrompt(normalizeOptions({ language: "fa", avoidLeadingEnglish: true }))
   assert.ok(off)
-  assert.ok(on?.includes("never start a reply with an English word"))
-  assert.ok(!off.includes("never start a reply with an English word"))
+  assert.ok(on?.includes("never start a line with an English word"))
+  assert.ok(!off.includes("never start a line with an English word"))
+})
+
+test("guards every prose line but leaves code blocks untouched", () => {
+  const input = [
+    "Hello world",
+    "",
+    "## HTTP 200",
+    "- item one",
+    "1. First step",
+    "سلام opencode",
+    "```js",
+    "const x = 1",
+    "// keep this line",
+    "```",
+    "",
+    "    indented code",
+  ].join("\n")
+  const output = guardLeadingEnglish(input, "پاسخ:")
+  assert.equal(
+    output,
+    [
+      "پاسخ: Hello world",
+      "",
+      "## پاسخ: HTTP 200",
+      "- پاسخ: item one",
+      "1. پاسخ: First step",
+      "سلام opencode",
+      "```js",
+      "const x = 1",
+      "// keep this line",
+      "```",
+      "",
+      "    indented code",
+    ].join("\n"),
+  )
 })
 
 test("uses column-level direction when majority of cells in a column are RTL", () => {

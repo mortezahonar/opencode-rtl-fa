@@ -368,22 +368,44 @@ export function hasDirectionalIsolates(text: string): boolean {
   return ISOLATES.test(text)
 }
 
-const LEADING_MARKUP = /^(\s*(?:(?:#{1,6}[ \t]+)|(?:>[ \t]?)|(?:[-*+][ \t]+)|(?:\d+\.[ \t]+))*(?:(?:\*\*|__|\*|_|~~))?)/u
+const LEADING_MARKUP = /^([ \t]*(?:(?:#{1,6}[ \t]+)|(?:>[ \t]?)|(?:[-*+][ \t]+)|(?:\d+\.[ \t]+))*(?:(?:\*\*|__|\*|_|~~))?)/u
 const LEADING_ENGLISH_WORD = /^[A-Za-z][A-Za-z0-9'\u2019_-]*/u
 
 /**
- * Adds a Persian prefix when an assistant reply would otherwise begin with an
+ * Adds a Persian prefix to every line that would otherwise begin with an
  * English word. Leading whitespace and Markdown markers are preserved so the
- * guard does not break headings, lists, quotes or emphasis.
+ * guard does not break headings, lists, quotes or emphasis. Fenced and
+ * indented code lines are left untouched.
  */
 export function guardLeadingEnglish(text: string, prefix: string): string {
   if (!text) return text
   const cleanedPrefix = prefix.trim()
   if (!cleanedPrefix) return text
-  const leading = text.match(LEADING_MARKUP)?.[1] ?? ""
-  const rest = text.slice(leading.length)
-  if (!LEADING_ENGLISH_WORD.test(rest)) return text
-  return `${leading}${cleanedPrefix} ${rest}`
+  const parts = text.split(/(\r?\n)/)
+  let fence: string | undefined
+
+  for (let index = 0; index < parts.length; index += 2) {
+    const line = parts[index] ?? ""
+    const trimmed = line.trimStart()
+    const marker = trimmed.startsWith("```") ? "```" : trimmed.startsWith("~~~") ? "~~~" : ""
+
+    if (fence) {
+      if (marker && trimmed.startsWith(fence)) fence = undefined
+      continue
+    }
+    if (marker) {
+      fence = marker
+      continue
+    }
+    if (isIndentedCode(line)) continue
+
+    const leading = line.match(LEADING_MARKUP)?.[1] ?? ""
+    const rest = line.slice(leading.length)
+    if (!LEADING_ENGLISH_WORD.test(rest)) continue
+    parts[index] = `${leading}${cleanedPrefix} ${rest}`
+  }
+
+  return parts.join("")
 }
 
 export function systemPrompt(options: NormalizedRtlOptions): string | undefined {
@@ -404,7 +426,7 @@ export function systemPrompt(options: NormalizedRtlOptions): string | undefined 
   ]
 
   if (options.avoidLeadingEnglish) {
-    guidance.push("When the user writes Persian, start every reply with a Persian word; never start a reply with an English word.")
+    guidance.push("When the user writes Persian, start every line of a reply with a Persian word; never start a line with an English word.")
   }
 
   if (options.includeLanguageHint) {

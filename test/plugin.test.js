@@ -199,6 +199,32 @@ test("prevents an assistant reply from starting with an English word", async () 
   assert.equal(text, `${RLI}پاسخ: Hello world${PDI}`)
 })
 
+test("guards every line of a streamed reply", async () => {
+  const ctx = makeContext({ avoidLeadingEnglish: true })
+  await plugin.setup(ctx)
+  const hook = ctx.hooks.get("session.http.response")
+  const source = "Hello world\nSecond line"
+  const frames = [
+    `data: ${JSON.stringify({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: source } })}\n\n`,
+    `data: ${JSON.stringify({ type: "content_block_stop", index: 0 })}\n\n`,
+  ].join("")
+  const event = {
+    kind: "primary",
+    response: new Response(frames, { headers: { "content-type": "text/event-stream" } }),
+  }
+  await hook(event)
+  const payloads = (await event.response.text())
+    .split(/\n\n/)
+    .map((block) => block.split("\n").find((line) => line.startsWith("data:")))
+    .filter(Boolean)
+    .map((line) => JSON.parse(line.slice(5)))
+  const text = payloads
+    .filter((entry) => entry.type === "content_block_delta")
+    .map((entry) => entry.delta.text)
+    .join("")
+  assert.equal(text, `${RLI}پاسخ: Hello world\nپاسخ: Second line${PDI}`)
+})
+
 test("guards the opening even when assistant isolation is off", async () => {
   const ctx = makeContext({ avoidLeadingEnglish: true, isolateAssistantText: "off" })
   await plugin.setup(ctx)
