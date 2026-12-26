@@ -24,6 +24,7 @@ function makeContext(options = {}) {
 
 const RLI = "⁧"
 const PDI = "⁩"
+const RLM = "\u200F"
 
 test("registers the OpenCode 2 hooks it needs", async () => {
   const ctx = makeContext({ isolateToolOutput: "auto" })
@@ -196,7 +197,7 @@ test("prevents an assistant reply from starting with an English word", async () 
     .filter((entry) => entry.type === "content_block_delta")
     .map((entry) => entry.delta.text)
     .join("")
-  assert.equal(text, `${RLI}پاسخ: Hello world${PDI}`)
+  assert.equal(text, `${RLM}Hello world`)
 })
 
 test("guards every line of a streamed reply", async () => {
@@ -222,7 +223,7 @@ test("guards every line of a streamed reply", async () => {
     .filter((entry) => entry.type === "content_block_delta")
     .map((entry) => entry.delta.text)
     .join("")
-  assert.equal(text, `${RLI}پاسخ: Hello world\nپاسخ: Second line${PDI}`)
+  assert.equal(text, `${RLM}Hello world\n${RLM}Second line`)
 })
 
 test("guards the opening even when assistant isolation is off", async () => {
@@ -240,7 +241,16 @@ test("guards the opening even when assistant isolation is off", async () => {
     ),
   }
   await hook(event)
-  assert.match(await event.response.text(), /"text":"پاسخ: Hello world"/)
+  const payloads = (await event.response.text())
+    .split(/\n\n/)
+    .map((block) => block.split("\n").find((line) => line.startsWith("data:")))
+    .filter(Boolean)
+    .map((line) => JSON.parse(line.slice(5)))
+  const text = payloads
+    .filter((entry) => entry.type === "content_block_delta")
+    .map((entry) => entry.delta.text)
+    .join("")
+  assert.equal(text, `${RLM}Hello world`)
 })
 
 test("honours enabled: false", async () => {

@@ -139,7 +139,7 @@ const DEFAULT_OPTIONS: NormalizedRtlOptions = {
   rtlAlignColumn: 96,
   wrapRtlMarkdown: "off",
   avoidLeadingEnglish: false,
-  leadingPersianPrefix: "پاسخ:",
+  leadingPersianPrefix: RLM,
   directionEnv: true,
   includeLanguageHint: true,
   notifyOnStart: false,
@@ -402,7 +402,8 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
     const leading = line.match(LEADING_MARKUP)?.[1] ?? ""
     const rest = line.slice(leading.length)
     if (!LEADING_ENGLISH_WORD.test(rest)) continue
-    parts[index] = `${leading}${cleanedPrefix} ${rest}`
+    const separator = /^[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix) ? "" : " "
+    parts[index] = `${leading}${cleanedPrefix}${separator}${rest}`
   }
 
   return parts.join("")
