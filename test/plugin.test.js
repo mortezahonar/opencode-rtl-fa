@@ -24,7 +24,7 @@ function makeContext(options = {}) {
 
 const RLI = "⁧"
 const PDI = "⁩"
-const LEADING_ANCHOR = "\u0640"
+const RLM = "\u200F"
 
 test("registers the OpenCode 2 hooks it needs", async () => {
   const ctx = makeContext({ isolateToolOutput: "auto" })
@@ -48,7 +48,7 @@ test("isolates the admitted user prompt", async () => {
 
   const event = { prompt: { text: "سلام opencode" } }
   await ctx.hooks.get("session.prompt")(event)
-  assert.equal(event.prompt.text, `${RLI}سلام opencode${PDI}`)
+  assert.equal(event.prompt.text, `${RLM}${RLI}سلام opencode${PDI}`)
 })
 
 test("leaves an already isolated prompt alone", async () => {
@@ -68,7 +68,7 @@ test("formats RTL text outside an already isolated span", async () => {
 
   const event = { prompt: { text: `${RLI}שלום${PDI} and עולם` } }
   await ctx.hooks.get("session.prompt")(event)
-  assert.match(event.prompt.text, new RegExp(`${PDI}${RLI}.*עולם.*${PDI}`))
+  assert.match(event.prompt.text, new RegExp(`${PDI}${RLM}${RLI}.*עולם.*${PDI}`))
   assert.equal((event.prompt.text.match(new RegExp(RLI, "g")) ?? []).length, 2)
 })
 
@@ -96,7 +96,7 @@ test("pushes system guidance and isolates user turns on the context hook", async
   assert.equal(event.system[0].type, "text")
   assert.match(event.system[0].text, /RTL language support is active/)
 
-  assert.equal(event.messages[0].content[0].text, `${RLI}سلام opencode${PDI}`)
+  assert.equal(event.messages[0].content[0].text, `${RLM}${RLI}سلام opencode${PDI}`)
   assert.ok(event.messages[0] instanceof Message, "keeps the message class prototype")
   assert.equal(event.messages[1].content[0].text, "سلام", "assistant turns are left to the stream rewriter")
 })
@@ -114,14 +114,14 @@ test("isolates tool output only when enabled", async () => {
 
   const asString = { status: "completed", result: { content: "سلام" } }
   await on.hooks.get("tool.execute.after")(asString)
-  assert.equal(asString.result.content, `${RLI}سلام${PDI}`)
+  assert.equal(asString.result.content, `${RLM}${RLI}سلام${PDI}`)
 
   const asParts = {
     status: "completed",
     result: { content: [{ type: "text", text: "سلام" }, { type: "file", uri: "file:///a", mime: "text/plain" }] },
   }
   await on.hooks.get("tool.execute.after")(asParts)
-  assert.equal(asParts.result.content[0].text, `${RLI}سلام${PDI}`)
+  assert.equal(asParts.result.content[0].text, `${RLM}${RLI}سلام${PDI}`)
   assert.deepEqual(asParts.result.content[1], { type: "file", uri: "file:///a", mime: "text/plain" })
 
   const failed = { status: "error", error: { message: "سلام" } }
@@ -162,7 +162,7 @@ test("rewrites only the primary provider stream", async () => {
 
   const primary = { kind: "primary", response: sse() }
   await hook(primary)
-  assert.match(await primary.response.text(), /⁧سلام⁩/)
+  assert.match(await primary.response.text(), /‏⁧سلام⁩/)
 
   const title = { kind: "title", response: sse() }
   const original = title.response
@@ -197,7 +197,7 @@ test("prevents an assistant reply from starting with an English word", async () 
     .filter((entry) => entry.type === "content_block_delta")
     .map((entry) => entry.delta.text)
     .join("")
-  assert.equal(text, `${LEADING_ANCHOR} Hello world`)
+  assert.equal(text, `${RLM}Hello world`)
 })
 
 test("guards every line of a streamed reply", async () => {
@@ -223,7 +223,7 @@ test("guards every line of a streamed reply", async () => {
     .filter((entry) => entry.type === "content_block_delta")
     .map((entry) => entry.delta.text)
     .join("")
-  assert.equal(text, `${LEADING_ANCHOR} Hello world\n${LEADING_ANCHOR} Second line`)
+  assert.equal(text, `${RLM}Hello world\n${RLM}Second line`)
 })
 
 test("guards the opening even when assistant isolation is off", async () => {
@@ -250,7 +250,7 @@ test("guards the opening even when assistant isolation is off", async () => {
     .filter((entry) => entry.type === "content_block_delta")
     .map((entry) => entry.delta.text)
     .join("")
-  assert.equal(text, `${LEADING_ANCHOR} Hello world`)
+  assert.equal(text, `${RLM}Hello world`)
 })
 
 test("honours enabled: false", async () => {

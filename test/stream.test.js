@@ -78,7 +78,7 @@ test("anthropic: isolates text deltas and matches a whole-message pass", async (
     .join("")
 
   assertMatchesWholeTextPass(text, MIXED)
-  assert.match(text, /^⁧/)
+  assert.match(text, /^‏⁧/)
   assert.match(text, /```js\nconst x = 1\n```/)
   assert.ok(payloads.some((entry) => entry.type === "content_block_stop"))
   assert.ok(payloads.some((entry) => entry.type === "message_stop"))
@@ -103,7 +103,7 @@ test("anthropic: flushes a trailing block with no closing newline", async () => 
     .map((entry) => entry.delta.text)
     .join("")
   assertMatchesWholeTextPass(text, source)
-  assert.equal(text, `${RLI}${source}${PDI}`)
+  assert.equal(text, `‏${RLI}${source}${PDI}`)
 })
 
 test("anthropic: tracks two concurrent text blocks independently", async () => {
@@ -118,7 +118,7 @@ test("anthropic: tracks two concurrent text blocks independently", async () => {
     if (entry.type !== "content_block_delta") continue
     byIndex.set(entry.index, (byIndex.get(entry.index) ?? "") + entry.delta.text)
   }
-  assert.equal(byIndex.get(0), `${RLI}اول${PDI}`)
+  assert.equal(byIndex.get(0), `‏${RLI}اول${PDI}`)
   assert.equal(byIndex.get(1), "second")
 })
 
@@ -207,7 +207,7 @@ test("gemini: keeps buffered text in its original part before non-text parts", a
   ])
 
   const parts = payloads[0].candidates[0].content.parts
-  assert.equal(parts[0].text, `${RLI}سلام${PDI}`)
+  assert.equal(parts[0].text, `‏${RLI}سلام${PDI}`)
   assert.deepEqual(parts[1], { functionCall: { name: "run" } })
 })
 
@@ -221,7 +221,7 @@ test("gemini: flushes trailing text when the stream closes without finishReason"
     .flatMap((candidate) => candidate.content?.parts ?? [])
     .map((part) => part.text ?? "")
     .join("")
-  assert.equal(text, `${RLI}سلام${PDI}`)
+  assert.equal(text, `‏${RLI}سلام${PDI}`)
 })
 
 test("survives frames split across arbitrary read boundaries", async () => {

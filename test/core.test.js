@@ -38,7 +38,7 @@ test("isolates RTL prose without changing code fences", () => {
   const options = normalizeOptions({ isolateAssistantText: "auto" })
   const input = ["\u0633\u0644\u0627\u0645", "```", "const x = 1", "```"].join("\n")
   const output = formatRtlText(input, "auto", options)
-  assert.match(output, /^\u2067/)
+  assert.match(output, /^\u200f\u2067/)
   assert.match(output, /```\nconst x = 1\n```$/)
 })
 
@@ -86,13 +86,13 @@ test("preserves markdown structures while formatting RTL blocks", () => {
   ].join("\n")
   const output = formatRtlText(input, "auto", options)
 
-  assert.match(output, /^# \u2067\u0639\u0646\u0648\u0627\u0646 \u0641\u0627\u0631\u0633\u06cc\u2069/m)
-  assert.match(output, /<div dir="rtl" align="right">\s*\u2067\u0627\u06cc\u0646 \u06cc\u06a9/)
+  assert.match(output, /^# \u200f\u2067\u0639\u0646\u0648\u0627\u0646 \u0641\u0627\u0631\u0633\u06cc\u2069/m)
+  assert.match(output, /<div dir="rtl" align="right">\s*\u200f\u2067\u0627\u06cc\u0646 \u06cc\u06a9/)
   assert.match(output, /This is an English paragraph with `inline code`\./)
-  assert.match(output, /^> \u2067\u0627\u06cc\u0646 \u06cc\u06a9 \u0646\u0642\u0644 \u0642\u0648\u0644 \u0641\u0627\u0631\u0633\u06cc \u0627\u0633\u062a\.\u2069/m)
-  assert.match(output, /^- \u2067\u0622\u06cc\u062a\u0645 \u0627\u0648\u0644 \u0641\u0627\u0631\u0633\u06cc\u2069/m)
+  assert.match(output, /^> \u200f\u2067\u0627\u06cc\u0646 \u06cc\u06a9 \u0646\u0642\u0644 \u0642\u0648\u0644 \u0641\u0627\u0631\u0633\u06cc \u0627\u0633\u062a\.\u2069/m)
+  assert.match(output, /^- \u200f\u2067\u0622\u06cc\u062a\u0645 \u0627\u0648\u0644 \u0641\u0627\u0631\u0633\u06cc\u2069/m)
   assert.match(output, /^- item second English$/m)
-  assert.match(output, /^1\. \u2067\u0645\u0631\u062d\u0644\u0647 \u0627\u0648\u0644\u2069/m)
+  assert.match(output, /^1\. \u200f\u2067\u0645\u0631\u062d\u0644\u0647 \u0627\u0648\u0644\u2069/m)
   assert.match(output, /^2\. step second English$/m)
   assert.match(output, /```js\nconsole\.log\('\u0633\u0644\u0627\u0645'\)\n```/)
 })
@@ -114,7 +114,7 @@ test("keeps tables and code fences structurally left-to-right", () => {
   ].join("\n")
   const output = formatRtlText(input, "auto", options)
 
-  assert.match(output, /<div dir="rtl" align="right">\s*\u2067\u067e\u0627\u0631\u0627\u06af\u0631\u0627\u0641/)
+  assert.match(output, /<div dir="rtl" align="right">\s*\u200f\u2067\u067e\u0627\u0631\u0627\u06af\u0631\u0627\u0641/)
   assert.match(output, /```bash\nnpm install\nnpm run dev\n```/)
   assert.match(output, /^\| \u2066\u0639\u0646\u0648\u0627\u0646\u2069 \| \u2066Value\u2069 \|$/m)
   assert.match(output, /^\| --- \| --- \|$/m)
@@ -126,7 +126,7 @@ test("isolates inline code spans within RTL lines", () => {
   const options = normalizeOptions({ isolateAssistantText: "auto" })
   const input = "تابع `fetchUserData()` در فایل `/src/api/user.ts` تعریف شده است."
   const output = formatRtlText(input, "auto", options)
-  assert.ok(output.startsWith("\u2067"))
+  assert.ok(output.startsWith("\u200f\u2067"))
   assert.match(output, /`\u2066fetchUserData\(\)\u2069`/)
   assert.match(output, /`\u2066\/src\/api\/user\.ts\u2069`/)
 })
@@ -139,7 +139,7 @@ test("groups consecutive paragraph lines into a single bidi isolation block", ()
   ].join("\n")
   const output = formatRtlText(input, "auto", options)
   const lines = output.split("\n")
-  assert.ok(lines[0].startsWith("\u2067"))
+  assert.ok(lines[0].startsWith("\u200f\u2067"))
   assert.ok(!lines[0].endsWith("\u2069"))
   assert.ok(!lines[1].startsWith("\u2067"))
   assert.ok(lines[1].endsWith("\u2069"))
@@ -147,11 +147,11 @@ test("groups consecutive paragraph lines into a single bidi isolation block", ()
 
 test("comprehensively isolates markdown formatting markers (bold, italic, strikethrough)", () => {
   const options = normalizeOptions({ isolateAssistantText: "auto" })
-  assert.equal(formatRtlText("**سلام**", "auto", options), "**\u2067سلام\u2069**")
-  assert.equal(formatRtlText("*سلام*", "auto", options), "*\u2067سلام\u2069*")
-  assert.equal(formatRtlText("_سلام_", "auto", options), "_\u2067سلام\u2069_")
-  assert.equal(formatRtlText("~~سلام~~", "auto", options), "~~\u2067سلام\u2069~~")
-  assert.equal(formatRtlText("***سلام***", "auto", options), "***\u2067سلام\u2069***")
+  assert.equal(formatRtlText("**سلام**", "auto", options), "**\u200f\u2067سلام\u2069**")
+  assert.equal(formatRtlText("*سلام*", "auto", options), "*\u200f\u2067سلام\u2069*")
+  assert.equal(formatRtlText("_سلام_", "auto", options), "_\u200f\u2067سلام\u2069_")
+  assert.equal(formatRtlText("~~سلام~~", "auto", options), "~~\u200f\u2067سلام\u2069~~")
+  assert.equal(formatRtlText("***سلام***", "auto", options), "***\u200f\u2067سلام\u2069***")
 })
 
 test("converts digits only when requested", () => {
@@ -181,6 +181,17 @@ test("guards a leading English word without disturbing Markdown markers", () => 
   assert.equal(guardLeadingEnglish("Hello world", "\u200F"), "\u200FHello world")
   assert.equal(guardLeadingEnglish("Hello world", "\u0640"), "\u0640 Hello world")
   assert.equal(guardLeadingEnglish("Hello world", "؛"), "؛ Hello world")
+})
+
+test("adds an RLM before a line-level isolate that lacks one", () => {
+  assert.equal(
+    guardLeadingEnglish("\u2067\u200FHello world\u2069", "\u200F"),
+    "\u200F\u2067\u200FHello world\u2069",
+  )
+  assert.equal(
+    guardLeadingEnglish("\u200F\u2067Hello world\u2069", "\u200F"),
+    "\u200F\u2067Hello world\u2069",
+  )
 })
 
 test("adds the opening rule to system guidance only when enabled", () => {
@@ -237,11 +248,11 @@ test("uses column-level direction when majority of cells in a column are RTL", (
   ].join("\n")
   const output = formatRtlText(input, "auto", options)
 
-  assert.match(output, /^\| \u2067\u0648\u0636\u0639\u06cc\u062a\u2069 \| \u2067\u06a9\u0627\u0631\u2069 \|$/m)
+  assert.match(output, /^\| \u200f\u2067\u0648\u0636\u0639\u06cc\u062a\u2069 \| \u200f\u2067\u06a9\u0627\u0631\u2069 \|$/m)
   assert.match(output, /^\| --- \| --- \|$/m)
-  assert.match(output, /^\| \u2067\u062a\u0645\u0627\u0645\u2069 \| \u2067\u06a9\u0627\u0645\u0646\u062a \u0631\u0648\u06cc issue\u0647\u0627\u2069 \|$/m)
-  assert.match(output, /^\| \u2067\u062a\u0645\u0627\u0645\u2069 \| \u2067\u0633\u0627\u062e\u062a\u0646 feature request\u2069 \|$/m)
-  assert.match(output, /^\| \u2067\u062a\u0645\u0627\u0645\u2069 \| \u2067\u0627\u0635\u0644\u0627\u062d compliance\u2069 \|$/m)
+  assert.match(output, /^\| \u200f\u2067\u062a\u0645\u0627\u0645\u2069 \| \u200f\u2067\u06a9\u0627\u0645\u0646\u062a \u0631\u0648\u06cc issue\u0647\u0627\u2069 \|$/m)
+  assert.match(output, /^\| \u200f\u2067\u062a\u0645\u0627\u0645\u2069 \| \u200f\u2067\u0633\u0627\u062e\u062a\u0646 feature request\u2069 \|$/m)
+  assert.match(output, /^\| \u200f\u2067\u062a\u0645\u0627\u0645\u2069 \| \u200f\u2067\u0627\u0635\u0644\u0627\u062d compliance\u2069 \|$/m)
 })
 
 test("column direction defaults to LTR when no RTL majority", () => {

@@ -139,7 +139,7 @@ const DEFAULT_OPTIONS: NormalizedRtlOptions = {
   rtlAlignColumn: 96,
   wrapRtlMarkdown: "off",
   avoidLeadingEnglish: false,
-  leadingPersianPrefix: "\u0640",
+  leadingPersianPrefix: RLM,
   directionEnv: true,
   includeLanguageHint: true,
   notifyOnStart: false,
@@ -369,12 +369,15 @@ export function hasDirectionalIsolates(text: string): boolean {
 }
 
 const LEADING_MARKUP = /^([ \t]*(?:(?:#{1,6}[ \t]+)|(?:>[ \t]?)|(?:[-*+][ \t]+)|(?:\d+\.[ \t]+))*(?:(?:\*\*|__|\*|_|~~))?)/u
+const LEADING_BIDI = /^[\u200E\u200F\u202A-\u202E\u2066-\u2069]*/u
 const LEADING_ENGLISH_WORD = /^[A-Za-z][A-Za-z0-9'\u2019_-]*/u
 
 /**
- * Adds a Persian prefix to every line that would otherwise begin with an
- * English word. Leading whitespace and Markdown markers are preserved so the
- * guard does not break headings, lists, quotes or emphasis. Fenced and
+ * Adds a short RTL anchor to every line that would otherwise begin with an
+ * English word. It also repairs lines whose existing isolate starts without a
+ * leading RLM, because a line beginning with RLI is laid out as an LTR
+ * paragraph by bidi-aware terminals. Leading whitespace and Markdown markers
+ * are preserved so headings, lists, quotes and emphasis stay valid. Fenced and
  * indented code lines are left untouched.
  */
 export function guardLeadingEnglish(text: string, prefix: string): string {
@@ -385,7 +388,7 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
   let fence: string | undefined
 
   for (let index = 0; index < parts.length; index += 2) {
-    const line = parts[index] ?? ""
+    let line = parts[index] ?? ""
     const trimmed = line.trimStart()
     const marker = trimmed.startsWith("```") ? "```" : trimmed.startsWith("~~~") ? "~~~" : ""
 
@@ -400,8 +403,25 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
     if (isIndentedCode(line)) continue
 
     const leading = line.match(LEADING_MARKUP)?.[1] ?? ""
-    const rest = line.slice(leading.length)
-    if (!LEADING_ENGLISH_WORD.test(rest)) continue
+    let rest = line.slice(leading.length)
+    const existingControls = rest.match(LEADING_BIDI)?.[0] ?? ""
+    const firstIsolate = existingControls.search(/[\u2066\u2067]/u)
+    const firstRlm = existingControls.indexOf(RLM)
+    if (firstIsolate !== -1 && (firstRlm === -1 || firstRlm > firstIsolate)) {
+      line = `${leading}${RLM}${rest}`
+      rest = `${RLM}${rest}`
+    }
+
+    const controls = rest.match(LEADING_BIDI)?.[0] ?? ""
+    const visible = rest.slice(controls.length)
+    if (!LEADING_ENGLISH_WORD.test(visible)) {
+      parts[index] = line
+      continue
+    }
+    if (controls.startsWith(RLM)) {
+      parts[index] = line
+      continue
+    }
     const separator = /^[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix) ? "" : " "
     parts[index] = `${leading}${cleanedPrefix}${separator}${rest}`
   }
@@ -588,7 +608,11 @@ function alignRtlContent(marker: string, content: string, options: NormalizedRtl
 }
 
 function isolate(text: string, direction: "rtl" | "ltr") {
-  const startControl = direction === "rtl" ? RLI : LRI
+  // A leading RLM establishes an RTL paragraph base before the isolate. Without
+  // it, a line starting with RLI (or with Latin text inside the isolate) is
+  // treated as a left-to-right paragraph and stays left-aligned in bidi-aware
+  // terminals.
+  const startControl = direction === "rtl" ? RLM + RLI : LRI
   const leadingMatch = text.match(/^(\s*(?:\*\*|\*|__|_|~~)+)/)
   const trailingMatch = text.match(/((?:\*\*|\*|__|_|~~)+\s*)$/)
 
