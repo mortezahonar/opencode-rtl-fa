@@ -24,7 +24,7 @@ function makeContext(options = {}) {
 
 const RLI = "⁧"
 const PDI = "⁩"
-const RLM = "\u200F"
+const LEADING_ANCHOR = "\u0640"
 
 test("registers the OpenCode 2 hooks it needs", async () => {
   const ctx = makeContext({ isolateToolOutput: "auto" })
@@ -197,7 +197,7 @@ test("prevents an assistant reply from starting with an English word", async () 
     .filter((entry) => entry.type === "content_block_delta")
     .map((entry) => entry.delta.text)
     .join("")
-  assert.equal(text, `${RLM}Hello world`)
+  assert.equal(text, `${LEADING_ANCHOR} Hello world`)
 })
 
 test("guards every line of a streamed reply", async () => {
@@ -223,7 +223,7 @@ test("guards every line of a streamed reply", async () => {
     .filter((entry) => entry.type === "content_block_delta")
     .map((entry) => entry.delta.text)
     .join("")
-  assert.equal(text, `${RLM}Hello world\n${RLM}Second line`)
+  assert.equal(text, `${LEADING_ANCHOR} Hello world\n${LEADING_ANCHOR} Second line`)
 })
 
 test("guards the opening even when assistant isolation is off", async () => {
@@ -250,7 +250,7 @@ test("guards the opening even when assistant isolation is off", async () => {
     .filter((entry) => entry.type === "content_block_delta")
     .map((entry) => entry.delta.text)
     .join("")
-  assert.equal(text, `${RLM}Hello world`)
+  assert.equal(text, `${LEADING_ANCHOR} Hello world`)
 })
 
 test("honours enabled: false", async () => {

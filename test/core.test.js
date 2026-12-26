@@ -179,6 +179,8 @@ test("guards a leading English word without disturbing Markdown markers", () => 
   assert.equal(guardLeadingEnglish("سلام opencode", "پاسخ:"), "سلام opencode")
   assert.equal(guardLeadingEnglish("```js\nconst x = 1\n```", "پاسخ:"), "```js\nconst x = 1\n```")
   assert.equal(guardLeadingEnglish("Hello world", "\u200F"), "\u200FHello world")
+  assert.equal(guardLeadingEnglish("Hello world", "\u0640"), "\u0640 Hello world")
+  assert.equal(guardLeadingEnglish("Hello world", "؛"), "؛ Hello world")
 })
 
 test("adds the opening rule to system guidance only when enabled", () => {
