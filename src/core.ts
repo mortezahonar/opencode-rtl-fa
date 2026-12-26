@@ -139,7 +139,7 @@ const DEFAULT_OPTIONS: NormalizedRtlOptions = {
   rtlAlignColumn: 96,
   wrapRtlMarkdown: "off",
   avoidLeadingEnglish: false,
-  leadingPersianPrefix: RLM,
+  leadingPersianPrefix: "بله",
   directionEnv: true,
   includeLanguageHint: true,
   notifyOnStart: false,
