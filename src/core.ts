@@ -403,28 +403,34 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
     }
     if (isIndentedCode(line)) continue
 
-    const leading = line.match(LEADING_MARKUP)?.[1] ?? ""
-    let rest = line.slice(leading.length)
+    const tag = line.match(/^§\d+§[ \t]*/u)?.[0] ?? ""
+    const body = line.slice(tag.length)
+    const leading = body.match(LEADING_MARKUP)?.[1] ?? ""
+    const prefixPart = `${tag}${leading}`
+    let rest = body.slice(leading.length)
     const existingControls = rest.match(LEADING_BIDI)?.[0] ?? ""
     const firstIsolate = existingControls.search(/[\u2066\u2067]/u)
     const firstAnchor = existingControls.search(/[\u200F\u061C]/u)
     if (firstIsolate !== -1 && (firstAnchor === -1 || firstAnchor > firstIsolate)) {
-      line = `${leading}${RLM}${rest}`
       rest = `${RLM}${rest}`
     }
 
     const controls = rest.match(LEADING_BIDI)?.[0] ?? ""
     const visible = rest.slice(controls.length)
     if (!LEADING_ENGLISH_WORD.test(visible)) {
-      parts[index] = line
+      parts[index] = `${prefixPart}${rest}`
       continue
     }
-    if (controls.startsWith(RLM) || controls.startsWith(ALM)) {
-      parts[index] = line
+    const invisiblePrefix = /^[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix)
+    const alreadyAnchored =
+      /^[\u0600-\u06FF]/u.test(visible) ||
+      (invisiblePrefix ? controls.includes(cleanedPrefix) : visible.startsWith(cleanedPrefix))
+    if (alreadyAnchored) {
+      parts[index] = `${prefixPart}${rest}`
       continue
     }
-    const separator = /^[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix) ? "" : " "
-    parts[index] = `${leading}${cleanedPrefix}${separator}${rest}`
+    const separator = invisiblePrefix ? "" : " "
+    parts[index] = `${prefixPart}${controls}${cleanedPrefix}${separator}${visible}`
   }
 
   return parts.join("")

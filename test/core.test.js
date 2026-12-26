@@ -184,6 +184,14 @@ test("guards a leading English word without disturbing Markdown markers", () => 
   assert.equal(guardLeadingEnglish("Hello world", "؛"), "؛ Hello world")
 })
 
+test("keeps the reply tag ahead of the leading anchor", () => {
+  assert.equal(guardLeadingEnglish("§904§ Hello world", "ج_"), "§904§ ج_ Hello world")
+  assert.equal(
+    guardLeadingEnglish("§904§ \u2067Test این خط", "ج_"),
+    "§904§ \u200F\u2067ج_ Test این خط",
+  )
+})
+
 test("adds an RLM before a line-level isolate that lacks one", () => {
   assert.equal(
     guardLeadingEnglish("\u2067\u200FHello world\u2069", "\u200F"),
