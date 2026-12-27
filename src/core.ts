@@ -515,13 +515,21 @@ export function isRtlLanguage(language: LanguageOption): language is RtlLanguage
 function formatMarkdownLine(line: string, direction: "rtl" | "ltr", options: NormalizedRtlOptions, columnDirections?: ("rtl" | "ltr")[]) {
   if (isMarkdownTableRow(line)) return formatMarkdownTableRow(line, options, columnDirections)
 
-  const { marker, content } = splitMarkdownLine(line)
-  if (!content.trim()) return line
+  const sourceLine = direction === "rtl" ? localizeRtlOrderedListMarker(line) : line
+  const { marker, content } = splitMarkdownLine(sourceLine)
+  if (!content.trim()) return sourceLine
   const formattedContent = direction === "rtl" ? isolateInlineCode(content) : content
   if (direction === "rtl" && options.alignRtlParagraphs) {
     return alignRtlContent(marker, formattedContent, options)
   }
   return `${marker}${isolate(formattedContent, direction)}`
+}
+
+function localizeRtlOrderedListMarker(line: string) {
+  return line.replace(/^([ \t]*)(\d+)\.([ \t]+)/u, (_, indent: string, digits: string, space: string) => {
+    const localized = [...digits].map((digit) => convertDigit(digit, "eastern-arabic")).join("")
+    return `${indent}${localized}.${space}`
+  })
 }
 
 function splitMarkdownLine(line: string) {

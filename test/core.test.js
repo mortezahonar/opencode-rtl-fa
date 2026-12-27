@@ -92,7 +92,7 @@ test("preserves markdown structures while formatting RTL blocks", () => {
   assert.match(output, /^> \u200f\u2067\u0627\u06cc\u0646 \u06cc\u06a9 \u0646\u0642\u0644 \u0642\u0648\u0644 \u0641\u0627\u0631\u0633\u06cc \u0627\u0633\u062a\.\u2069/m)
   assert.match(output, /^- \u200f\u2067\u0622\u06cc\u062a\u0645 \u0627\u0648\u0644 \u0641\u0627\u0631\u0633\u06cc\u2069/m)
   assert.match(output, /^- item second English$/m)
-  assert.match(output, /^1\. \u200f\u2067\u0645\u0631\u062d\u0644\u0647 \u0627\u0648\u0644\u2069/m)
+  assert.match(output, /^\u200f\u2067\u06f1\. \u0645\u0631\u062d\u0644\u0647 \u0627\u0648\u0644\u2069/m)
   assert.match(output, /^2\. step second English$/m)
   assert.match(output, /```js\nconsole\.log\('\u0633\u0644\u0627\u0645'\)\n```/)
 })
@@ -182,6 +182,13 @@ test("guards a leading English word without disturbing Markdown markers", () => 
   assert.equal(guardLeadingEnglish("Hello world", "\u200F"), "\u200FHello world")
   assert.equal(guardLeadingEnglish("Hello world", "\u0640"), "\u0640 Hello world")
   assert.equal(guardLeadingEnglish("Hello world", "؛"), "؛ Hello world")
+})
+
+test("converts ordered-list numbers to Persian digits in RTL lines", () => {
+  const options = normalizeOptions({ isolateAssistantText: "auto" })
+  const output = formatRtlText("1. مورد اول\n2. مورد دوم", "auto", options)
+  assert.match(output, /^\u200f\u2067\u06f1\. \u0645\u0648\u0631\u062f \u0627\u0648\u0644\u2069$/m)
+  assert.match(output, /\n\u200f\u2067\u06f2\. \u0645\u0648\u0631\u062f \u062f\u0648\u0645\u2069$/)
 })
 
 test("keeps the reply tag ahead of the leading anchor", () => {
