@@ -437,7 +437,7 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
 }
 
 const RTL_TEXT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u
-const PROTECTED_INLINE = /`[^`\n]*`|!?\[[^\]\n]*\]\([^)\n]*\)|https?:\/\/[^\s<>()]+|www\.[^\s<>()]+|<[^>\n]+>|\/[A-Za-z0-9._~\-/]+/gu
+const PROTECTED_INLINE = /`[^`\n]*`|\u2066[^\u2069\n]*\u2069|!?\[[^\]\n]*\]\([^)\n]*\)|https?:\/\/[^\s<>()]+|www\.[^\s<>()]+|<[^>\n]+>|\/[A-Za-z0-9._~\-/]+/gu
 const INLINE_ENGLISH_RUN = /(^|[ \t])([A-Za-z][A-Za-z0-9'\u2019_-]*(?:[ \t]+[A-Za-z][A-Za-z0-9'\u2019_-]*)*)(?=[ \t]|$|[.,;:!?،؛»)”])/gu
 
 function anchorInlineEnglish(text: string, prefix: string): string {
@@ -458,7 +458,7 @@ function anchorEnglishRuns(text: string, prefix: string): string {
     const start = offset + lead.length
     const before = whole.slice(Math.max(0, start - prefix.length - 1), start)
     if (before === `${prefix} ` || before === prefix) return full
-    return `${lead}${prefix} ${phrase}`
+    return `${lead}${RLM}${LRI}${phrase}${PDI}`
   })
 }
 
