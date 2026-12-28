@@ -176,7 +176,7 @@ test("guards a leading English word without disturbing Markdown markers", () => 
   assert.equal(guardLeadingEnglish("## HTTP 200", "پاسخ:"), "## پاسخ: HTTP 200")
   assert.equal(guardLeadingEnglish("- item one", "پاسخ:"), "- پاسخ: item one")
   assert.equal(guardLeadingEnglish("**OpenCode**", "پاسخ:"), "**پاسخ: OpenCode**")
-  assert.equal(guardLeadingEnglish("سلام opencode", "پاسخ:"), "سلام opencode")
+  assert.equal(guardLeadingEnglish("سلام opencode", "پاسخ:"), "سلام پاسخ: opencode")
   assert.equal(guardLeadingEnglish("```js\nconst x = 1\n```", "پاسخ:"), "```js\nconst x = 1\n```")
   assert.equal(guardLeadingEnglish("Hello world", normalizeOptions({ avoidLeadingEnglish: true }).leadingPersianPrefix), "ج_ Hello world")
   assert.equal(guardLeadingEnglish("Hello world", "\u200F"), "\u200FHello world")
@@ -189,6 +189,21 @@ test("converts ordered-list numbers to Persian digits in RTL lines", () => {
   const output = formatRtlText("1. مورد اول\n2. مورد دوم", "auto", options)
   assert.match(output, /^\u200f\u2067\u06f1\. \u0645\u0648\u0631\u062f \u0627\u0648\u0644\u2069$/m)
   assert.match(output, /\n\u200f\u2067\u06f2\. \u0645\u0648\u0631\u062f \u062f\u0648\u0645\u2069$/)
+})
+
+test("anchors English words inside RTL prose so wrapped lines still start with the prefix", () => {
+  assert.equal(
+    guardLeadingEnglish("متن isolate ادامه دارد", "ج_"),
+    "متن ج_ isolate ادامه دارد",
+  )
+  assert.equal(
+    guardLeadingEnglish("متن `isolate` و https://example.com/isolate ادامه دارد", "ج_"),
+    "متن `isolate` و https://example.com/isolate ادامه دارد",
+  )
+  assert.equal(
+    guardLeadingEnglish("ج_ isolate", "ج_"),
+    "ج_ isolate",
+  )
 })
 
 test("keeps the reply tag ahead of the leading anchor", () => {
@@ -242,7 +257,7 @@ test("guards every prose line but leaves code blocks untouched", () => {
       "## پاسخ: HTTP 200",
       "- پاسخ: item one",
       "1. پاسخ: First step",
-      "سلام opencode",
+      "سلام پاسخ: opencode",
       "```js",
       "const x = 1",
       "// keep this line",

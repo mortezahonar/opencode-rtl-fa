@@ -417,23 +417,49 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
 
     const controls = rest.match(LEADING_BIDI)?.[0] ?? ""
     const visible = rest.slice(controls.length)
+    let formattedLine: string
     if (!LEADING_ENGLISH_WORD.test(visible)) {
-      parts[index] = `${prefixPart}${rest}`
-      continue
+      formattedLine = `${prefixPart}${rest}`
+    } else {
+      const invisiblePrefix = /^[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix)
+      const alreadyAnchored =
+        /^[\u0600-\u06FF]/u.test(visible) ||
+        (invisiblePrefix ? controls.includes(cleanedPrefix) : visible.startsWith(cleanedPrefix))
+      const separator = invisiblePrefix ? "" : " "
+      formattedLine = alreadyAnchored
+        ? `${prefixPart}${rest}`
+        : `${prefixPart}${controls}${cleanedPrefix}${separator}${visible}`
     }
-    const invisiblePrefix = /^[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix)
-    const alreadyAnchored =
-      /^[\u0600-\u06FF]/u.test(visible) ||
-      (invisiblePrefix ? controls.includes(cleanedPrefix) : visible.startsWith(cleanedPrefix))
-    if (alreadyAnchored) {
-      parts[index] = `${prefixPart}${rest}`
-      continue
-    }
-    const separator = invisiblePrefix ? "" : " "
-    parts[index] = `${prefixPart}${controls}${cleanedPrefix}${separator}${visible}`
+    parts[index] = anchorInlineEnglish(formattedLine, cleanedPrefix)
   }
 
   return parts.join("")
+}
+
+const RTL_TEXT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u
+const PROTECTED_INLINE = /`[^`\n]*`|!?\[[^\]\n]*\]\([^)\n]*\)|https?:\/\/[^\s<>()]+|www\.[^\s<>()]+|<[^>\n]+>|\/[A-Za-z0-9._~\-/]+/gu
+const INLINE_ENGLISH_RUN = /(^|[ \t])([A-Za-z][A-Za-z0-9'\u2019_-]*(?:[ \t]+[A-Za-z][A-Za-z0-9'\u2019_-]*)*)(?=[ \t]|$|[.,;:!?،؛»)”])/gu
+
+function anchorInlineEnglish(text: string, prefix: string): string {
+  if (!RTL_TEXT.test(text)) return text
+  const parts: string[] = []
+  let last = 0
+  for (const match of text.matchAll(PROTECTED_INLINE)) {
+    parts.push(anchorEnglishRuns(text.slice(last, match.index), prefix))
+    parts.push(match[0])
+    last = (match.index ?? 0) + match[0].length
+  }
+  parts.push(anchorEnglishRuns(text.slice(last), prefix))
+  return parts.join("")
+}
+
+function anchorEnglishRuns(text: string, prefix: string): string {
+  return text.replace(INLINE_ENGLISH_RUN, (full, lead: string, phrase: string, offset: number, whole: string) => {
+    const start = offset + lead.length
+    const before = whole.slice(Math.max(0, start - prefix.length - 1), start)
+    if (before === `${prefix} ` || before === prefix) return full
+    return `${lead}${prefix} ${phrase}`
+  })
 }
 
 export function systemPrompt(options: NormalizedRtlOptions): string | undefined {
