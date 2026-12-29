@@ -254,7 +254,7 @@ export function formatRtlText(text: string, mode: IsolationMode, options: Normal
       continue
     }
 
-    const lineType = getLineType(line)
+    const lineType = getLineType(line, options.leadingPersianPrefix)
 
     if (lineType === "paragraph" && !options.alignRtlParagraphs) {
       let j = i
@@ -264,7 +264,7 @@ export function formatRtlText(text: string, mode: IsolationMode, options: Normal
         !isLineFence(lines[j]!) &&
         !isIndentedCode(lines[j]!) &&
         lines[j]!.trim() &&
-        getLineType(lines[j]!) === "paragraph"
+        getLineType(lines[j]!, options.leadingPersianPrefix) === "paragraph"
       ) {
         paragraphLines.push(lines[j]!)
         j++
@@ -327,7 +327,7 @@ export function formatRtlText(text: string, mode: IsolationMode, options: Normal
         } else {
           const analysis = analyzeDirection(withDigits, options)
           const forcedDirection = options.forceDirection === "auto" ? undefined : options.forceDirection
-          const listRtl = options.language !== "none" && isRtlOrderedListLine(withDigits)
+          const listRtl = options.language !== "none" && isRtlOrderedListLine(withDigits, options.leadingPersianPrefix)
           const direction = listRtl ? "rtl" : (forcedDirection ?? (analysis.direction === "rtl" ? "rtl" : "ltr"))
 
           if (mode === "auto" && direction !== "rtl") {
@@ -348,13 +348,22 @@ export function formatRtlText(text: string, mode: IsolationMode, options: Normal
   return result
 }
 
-function getLineType(line: string): "heading" | "blockquote" | "list" | "table" | "paragraph" {
+function getLineType(line: string, anchorPrefix = ""): "heading" | "blockquote" | "list" | "table" | "paragraph" {
   if (isMarkdownTableRow(line)) return "table"
   const trimmed = line.trimStart()
   if (/^#{1,6}\s/u.test(trimmed)) return "heading"
   if (trimmed.startsWith(">")) return "blockquote"
-  if (/^(?:[-*+] |[0-9\u0660-\u0669\u06f0-\u06f9]+\. )/u.test(trimmed)) return "list"
+  const anchored = stripAnchorPrefix(trimmed, anchorPrefix)
+  if (/^(?:[-*+] |[0-9\u0660-\u0669\u06f0-\u06f9]+\. )/u.test(anchored)) return "list"
   return "paragraph"
+}
+
+function stripAnchorPrefix(line: string, anchorPrefix: string) {
+  const prefix = anchorPrefix.trim()
+  if (!prefix) return line
+  return line.startsWith(`${prefix} `) || line.startsWith(`${prefix}\t`)
+    ? line.slice(prefix.length).trimStart()
+    : line
 }
 
 function isLineFence(line: string): boolean {
@@ -427,7 +436,9 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
       !visible.startsWith(cleanedPrefix)
     let formattedLine: string
     if (orderedRtl) {
-      formattedLine = `${prefixPart}${controls}${cleanedPrefix}${separator}${visible}`
+      const localizedLeading = localizeRtlOrderedListMarker(leading)
+      const indent = localizedLeading.match(/^[ \t]*/u)?.[0] ?? ""
+      formattedLine = `${tag}${indent}${cleanedPrefix}${separator}${localizedLeading.slice(indent.length)}${controls}${visible}`
     } else if (!LEADING_ENGLISH_WORD.test(visible)) {
       formattedLine = `${prefixPart}${rest}`
     } else {
@@ -572,8 +583,10 @@ function localizeRtlOrderedListMarker(line: string) {
  * code identifiers dominate the line; otherwise the marker stays Latin and the
  * list is laid out left-to-right.
  */
-function isRtlOrderedListLine(line: string) {
-  return /^[ \t]*[0-9\u0660-\u0669\u06f0-\u06f9]+\.[ \t]+\S/u.test(line) && RTL_LETTER.test(line)
+function isRtlOrderedListLine(line: string, anchorPrefix = "") {
+  const trimmed = line.trimStart()
+  const anchored = stripAnchorPrefix(trimmed, anchorPrefix)
+  return /^[0-9\u0660-\u0669\u06f0-\u06f9]+\.[ \t]+\S/u.test(anchored) && RTL_LETTER.test(line)
 }
 
 function splitMarkdownLine(line: string) {

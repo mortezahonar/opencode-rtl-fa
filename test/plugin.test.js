@@ -223,7 +223,7 @@ test("reformats a reply whose list lines already contain model-emitted bidi cont
     .filter((entry) => entry.type === "content_block_delta")
     .map((entry) => entry.delta.text)
     .join("")
-  assert.match(text, /^\u200f\u2067\u06f1\. \u062c_ `/u)
+  assert.match(text, /^\u200f\u2067\u062c_ \u06f1\. `/u)
 })
 
 test("guards every line of a streamed reply", async () => {
