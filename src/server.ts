@@ -14,6 +14,7 @@ import {
   hasDirectionalIsolates,
   normalizeOptions,
   statusText,
+  stripDirectionalControls,
   systemPrompt,
   type IsolationMode,
   type NormalizedRtlOptions,
@@ -90,9 +91,13 @@ const plugin: Plugin.Plugin = {
         if (event.kind !== "primary") return
         if (!event.response.ok) return
         event.response = rewriteAssistantStream(event.response, (text) => {
+          // The model sometimes imitates the bidi controls it saw in earlier
+          // assistant turns. Strip them before formatting again so pre-isolated
+          // lines still get localized list markers and a visible RTL anchor.
+          const normalized = stripDirectionalControls(text)
           const prepared = settings.avoidLeadingEnglish
-            ? guardLeadingEnglish(text, settings.leadingPersianPrefix)
-            : text
+            ? guardLeadingEnglish(normalized, settings.leadingPersianPrefix)
+            : normalized
           return settings.isolateAssistantText === "off"
             ? prepared
             : isolate(prepared, settings.isolateAssistantText, settings)
