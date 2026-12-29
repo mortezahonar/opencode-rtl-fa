@@ -353,7 +353,7 @@ function getLineType(line: string): "heading" | "blockquote" | "list" | "table" 
   const trimmed = line.trimStart()
   if (/^#{1,6}\s/u.test(trimmed)) return "heading"
   if (trimmed.startsWith(">")) return "blockquote"
-  if (/^(?:[-*+] |\d+\. )/u.test(trimmed)) return "list"
+  if (/^(?:[-*+] |[0-9\u0660-\u0669\u06f0-\u06f9]+\. )/u.test(trimmed)) return "list"
   return "paragraph"
 }
 
@@ -370,7 +370,7 @@ export function hasDirectionalIsolates(text: string): boolean {
   return ISOLATES.test(text)
 }
 
-const LEADING_MARKUP = /^([ \t]*(?:(?:#{1,6}[ \t]+)|(?:>[ \t]?)|(?:[-*+][ \t]+)|(?:\d+\.[ \t]+))*(?:(?:\*\*|__|\*|_|~~))?)/u
+const LEADING_MARKUP = /^([ \t]*(?:(?:#{1,6}[ \t]+)|(?:>[ \t]?)|(?:[-*+][ \t]+)|(?:[0-9\u0660-\u0669\u06f0-\u06f9]+\.[ \t]+))*(?:(?:\*\*|__|\*|_|~~))?)/u
 const LEADING_BIDI = /^[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]*/u
 const LEADING_ENGLISH_WORD = /^[A-Za-z][A-Za-z0-9'\u2019_-]*/u
 
@@ -421,7 +421,7 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
     const invisiblePrefix = /^[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix)
     const separator = invisiblePrefix ? "" : " "
     const orderedRtl =
-      /\d+\.[ \t]/u.test(leading) &&
+      /[0-9\u0660-\u0669\u06f0-\u06f9]+\.[ \t]/u.test(leading) &&
       RTL_LETTER.test(line) &&
       !/^[\u0600-\u06FF]/u.test(visible) &&
       !visible.startsWith(cleanedPrefix)
@@ -561,7 +561,7 @@ function formatMarkdownLine(line: string, direction: "rtl" | "ltr", options: Nor
 }
 
 function localizeRtlOrderedListMarker(line: string) {
-  return line.replace(/^([ \t]*)(\d+)\.([ \t]+)/u, (_, indent: string, digits: string, space: string) => {
+  return line.replace(/^([ \t]*)([0-9\u0660-\u0669\u06f0-\u06f9]+)\.([ \t]+)/u, (_, indent: string, digits: string, space: string) => {
     const localized = [...digits].map((digit) => convertDigit(digit, "eastern-arabic")).join("")
     return `${indent}${localized}.${space}`
   })
@@ -573,7 +573,7 @@ function localizeRtlOrderedListMarker(line: string) {
  * list is laid out left-to-right.
  */
 function isRtlOrderedListLine(line: string) {
-  return /^[ \t]*\d+\.[ \t]+\S/u.test(line) && RTL_LETTER.test(line)
+  return /^[ \t]*[0-9\u0660-\u0669\u06f0-\u06f9]+\.[ \t]+\S/u.test(line) && RTL_LETTER.test(line)
 }
 
 function splitMarkdownLine(line: string) {
@@ -794,7 +794,7 @@ function canWrapMarkdownBlock(block: string) {
 
   return lines.every((line) => {
     const trimmed = line.trimStart()
-    if (/^(#{1,6}\s|>\s?|[-*+]\s|\d+\.\s)/u.test(trimmed)) return false
+    if (/^(#{1,6}\s|>\s?|[-*+]\s|[0-9\u0660-\u0669\u06f0-\u06f9]+\.\s)/u.test(trimmed)) return false
     if (/^\|.*\|\s*$/u.test(trimmed)) return false
     if (/^<\/?[A-Za-z][^>]*>/u.test(trimmed)) return false
     if (isIndentedCode(line)) return false

@@ -206,6 +206,17 @@ test("isolates English words inside RTL prose with an RTL mark instead of a visi
   )
 })
 
+test("handles ordered RTL items that already use Persian digits", () => {
+  assert.equal(
+    guardLeadingEnglish("۱. `views/items/default_smart.php`: متن فارسی", "ج_"),
+    "۱. ج_ `views/items/default_smart.php`: متن فارسی",
+  )
+  const options = normalizeOptions({ isolateAssistantText: "auto", avoidLeadingEnglish: true })
+  const guarded = guardLeadingEnglish("۱. `views/items/default_smart.php`: متن فارسی", options.leadingPersianPrefix)
+  const output = formatRtlText(guarded, "auto", options)
+  assert.match(output, /^\u200f\u2067\u06f1\. \u062c_ `/u)
+})
+
 test("anchors ordered RTL items whose content starts with inline code", () => {
   assert.equal(
     guardLeadingEnglish("1. `views/items/default_smart.php`: متن فارسی", "ج_"),
