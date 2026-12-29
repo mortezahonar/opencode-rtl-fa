@@ -206,6 +206,14 @@ test("isolates English words inside RTL prose with an RTL mark instead of a visi
   )
 })
 
+test("keeps number markers Persian when an ordered RTL item is mostly code", () => {
+  const options = normalizeOptions({ isolateAssistantText: "auto" })
+  const input = "1. `views/items/default_smart.php`: جایگزینی `JFactory` با `Factory` و `getMenu()->getActive()` و `Joomla\\CMS\\Router\\Route`."
+  const output = formatRtlText(input, "auto", options)
+  assert.match(output, /^\u200f\u2067\u06f1\. /u)
+  assert.ok(output.includes("جایگزینی"))
+})
+
 test("keeps the reply tag ahead of the leading anchor", () => {
   assert.equal(guardLeadingEnglish("§904§ Hello world", "ج_"), "§904§ ج_ Hello world")
   assert.equal(

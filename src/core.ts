@@ -327,7 +327,8 @@ export function formatRtlText(text: string, mode: IsolationMode, options: Normal
         } else {
           const analysis = analyzeDirection(withDigits, options)
           const forcedDirection = options.forceDirection === "auto" ? undefined : options.forceDirection
-          const direction = forcedDirection ?? (analysis.direction === "rtl" ? "rtl" : "ltr")
+          const listRtl = options.language !== "none" && isRtlOrderedListLine(withDigits)
+          const direction = listRtl ? "rtl" : (forcedDirection ?? (analysis.direction === "rtl" ? "rtl" : "ltr"))
 
           if (mode === "auto" && direction !== "rtl") {
             formattedLines[i] = withDigits
@@ -556,6 +557,15 @@ function localizeRtlOrderedListMarker(line: string) {
     const localized = [...digits].map((digit) => convertDigit(digit, "eastern-arabic")).join("")
     return `${indent}${localized}.${space}`
   })
+}
+
+/**
+ * Ordered list items that contain Persian/Arabic text are kept RTL even when
+ * code identifiers dominate the line; otherwise the marker stays Latin and the
+ * list is laid out left-to-right.
+ */
+function isRtlOrderedListLine(line: string) {
+  return /^[ \t]*\d+\.[ \t]+\S/u.test(line) && /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u.test(line)
 }
 
 function splitMarkdownLine(line: string) {
