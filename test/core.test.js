@@ -206,6 +206,17 @@ test("isolates English words inside RTL prose with an RTL mark instead of a visi
   )
 })
 
+test("anchors ordered RTL items whose content starts with inline code", () => {
+  assert.equal(
+    guardLeadingEnglish("1. `views/items/default_smart.php`: متن فارسی", "ج_"),
+    "1. ج_ `views/items/default_smart.php`: متن فارسی",
+  )
+  assert.equal(
+    guardLeadingEnglish("1. جایگزینی فارسی", "ج_"),
+    "1. جایگزینی فارسی",
+  )
+})
+
 test("keeps number markers Persian when an ordered RTL item is mostly code", () => {
   const options = normalizeOptions({ isolateAssistantText: "auto" })
   const input = "1. `views/items/default_smart.php`: جایگزینی `JFactory` با `Factory` و `getMenu()->getActive()` و `Joomla\\CMS\\Router\\Route`."

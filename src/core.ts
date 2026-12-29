@@ -418,15 +418,22 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
 
     const controls = rest.match(LEADING_BIDI)?.[0] ?? ""
     const visible = rest.slice(controls.length)
+    const invisiblePrefix = /^[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix)
+    const separator = invisiblePrefix ? "" : " "
+    const orderedRtl =
+      /\d+\.[ \t]/u.test(leading) &&
+      RTL_LETTER.test(line) &&
+      !/^[\u0600-\u06FF]/u.test(visible) &&
+      !visible.startsWith(cleanedPrefix)
     let formattedLine: string
-    if (!LEADING_ENGLISH_WORD.test(visible)) {
+    if (orderedRtl) {
+      formattedLine = `${prefixPart}${controls}${cleanedPrefix}${separator}${visible}`
+    } else if (!LEADING_ENGLISH_WORD.test(visible)) {
       formattedLine = `${prefixPart}${rest}`
     } else {
-      const invisiblePrefix = /^[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix)
       const alreadyAnchored =
         /^[\u0600-\u06FF]/u.test(visible) ||
         (invisiblePrefix ? controls.includes(cleanedPrefix) : visible.startsWith(cleanedPrefix))
-      const separator = invisiblePrefix ? "" : " "
       formattedLine = alreadyAnchored
         ? `${prefixPart}${rest}`
         : `${prefixPart}${controls}${cleanedPrefix}${separator}${visible}`
@@ -438,6 +445,7 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
 }
 
 const RTL_TEXT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u
+const RTL_LETTER = /[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/u
 const PROTECTED_INLINE = /`[^`\n]*`|\u2066[^\u2069\n]*\u2069|!?\[[^\]\n]*\]\([^)\n]*\)|https?:\/\/[^\s<>()]+|www\.[^\s<>()]+|<[^>\n]+>|\/[A-Za-z0-9._~\-/]+/gu
 const INLINE_ENGLISH_RUN = /(^|[ \t])([A-Za-z][A-Za-z0-9'\u2019_-]*(?:[ \t]+[A-Za-z][A-Za-z0-9'\u2019_-]*)*)(?=[ \t]|$|[.,;:!?،؛»)”])/gu
 
@@ -565,7 +573,7 @@ function localizeRtlOrderedListMarker(line: string) {
  * list is laid out left-to-right.
  */
 function isRtlOrderedListLine(line: string) {
-  return /^[ \t]*\d+\.[ \t]+\S/u.test(line) && /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u.test(line)
+  return /^[ \t]*\d+\.[ \t]+\S/u.test(line) && RTL_LETTER.test(line)
 }
 
 function splitMarkdownLine(line: string) {
