@@ -35,6 +35,7 @@ export type RtlPluginOptions = {
   rtlAlignColumn?: number
   wrapRtlMarkdown?: RtlWrapper
   avoidLeadingEnglish?: boolean
+  anchorAllLines?: boolean
   leadingPersianPrefix?: string
   directionEnv?: boolean
   includeLanguageHint?: boolean
@@ -58,6 +59,7 @@ export type NormalizedRtlOptions = {
   rtlAlignColumn: number
   wrapRtlMarkdown: RtlWrapper
   avoidLeadingEnglish: boolean
+  anchorAllLines: boolean
   leadingPersianPrefix: string
   directionEnv: boolean
   includeLanguageHint: boolean
@@ -140,6 +142,7 @@ const DEFAULT_OPTIONS: NormalizedRtlOptions = {
   rtlAlignColumn: 96,
   wrapRtlMarkdown: "off",
   avoidLeadingEnglish: false,
+  anchorAllLines: false,
   leadingPersianPrefix: "ج_",
   directionEnv: true,
   includeLanguageHint: true,
@@ -165,6 +168,7 @@ export function normalizeOptions(input: unknown): NormalizedRtlOptions {
     rtlAlignColumn: Math.trunc(readNumber(raw.rtlAlignColumn, DEFAULT_OPTIONS.rtlAlignColumn, 20, 240)),
     wrapRtlMarkdown: readRtlWrapper(raw.wrapRtlMarkdown, DEFAULT_OPTIONS.wrapRtlMarkdown),
     avoidLeadingEnglish: readBoolean(raw.avoidLeadingEnglish, DEFAULT_OPTIONS.avoidLeadingEnglish),
+    anchorAllLines: readBoolean(raw.anchorAllLines, DEFAULT_OPTIONS.anchorAllLines),
     leadingPersianPrefix: readPrefix(raw.leadingPersianPrefix, DEFAULT_OPTIONS.leadingPersianPrefix),
     directionEnv: readBoolean(raw.directionEnv, DEFAULT_OPTIONS.directionEnv),
     includeLanguageHint: readBoolean(raw.includeLanguageHint, DEFAULT_OPTIONS.includeLanguageHint),
@@ -391,10 +395,12 @@ const LEADING_ENGLISH_WORD = /^[A-Za-z][A-Za-z0-9'\u2019_-]*/u
  * are preserved so headings, lists, quotes and emphasis stay valid. Fenced and
  * indented code lines are left untouched.
  */
-export function guardLeadingEnglish(text: string, prefix: string): string {
+export function guardLeadingEnglish(text: string, prefix: string, anchorAllLines = false): string {
   if (!text) return text
   const cleanedPrefix = prefix.trim()
   if (!cleanedPrefix) return text
+  const invisiblePrefix = /^[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix)
+  const separator = invisiblePrefix ? "" : " "
   const parts = text.split(/(\r?\n)/)
   let fence: string | undefined
 
@@ -415,6 +421,18 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
 
     const tag = line.match(/^§\d+§[ \t]*/u)?.[0] ?? ""
     const body = line.slice(tag.length)
+    if (anchorAllLines) {
+      if (!body.trim()) continue
+      const cleanedBody = body.replace(LEADING_BIDI, "")
+      const alreadyAnchored =
+        cleanedBody.startsWith(`${cleanedPrefix} `) || cleanedBody.startsWith(`${cleanedPrefix}\t`)
+      const localizedBody = alreadyAnchored ? cleanedBody : localizeRtlOrderedListMarker(cleanedBody)
+      const anchored = alreadyAnchored
+        ? `${tag}${localizedBody}`
+        : `${tag}${cleanedPrefix}${separator}${localizedBody}`
+      parts[index] = anchorInlineEnglish(anchored, cleanedPrefix)
+      continue
+    }
     const leading = body.match(LEADING_MARKUP)?.[1] ?? ""
     const prefixPart = `${tag}${leading}`
     let rest = body.slice(leading.length)
@@ -427,8 +445,6 @@ export function guardLeadingEnglish(text: string, prefix: string): string {
 
     const controls = rest.match(LEADING_BIDI)?.[0] ?? ""
     const visible = rest.slice(controls.length)
-    const invisiblePrefix = /^[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]$/u.test(cleanedPrefix)
-    const separator = invisiblePrefix ? "" : " "
     const orderedRtl =
       /[0-9\u0660-\u0669\u06f0-\u06f9]+\.[ \t]/u.test(leading) &&
       RTL_LETTER.test(line) &&
@@ -499,8 +515,8 @@ export function systemPrompt(options: NormalizedRtlOptions): string | undefined 
     "Do not insert bidi control characters manually; the plugin handles visual layout.",
   ]
 
-  if (options.avoidLeadingEnglish) {
-    guidance.push("When the user writes Persian, start every line of a reply with a Persian word; never start a line with an English word.")
+  if (options.avoidLeadingEnglish || options.anchorAllLines) {
+    guidance.push("When the user writes Persian, start every non-code line of a reply with a Persian word; never start a line with an English word.")
   }
 
   if (options.includeLanguageHint) {

@@ -86,7 +86,7 @@ const plugin: Plugin.Plugin = {
 
     // Assistant prose. OpenCode 2 has no post-generation text hook, so the
     // provider's own SSE stream is where the text is isolated. See src/stream.ts.
-    if (settings.enabled && (settings.isolateAssistantText !== "off" || settings.avoidLeadingEnglish)) {
+    if (settings.enabled && (settings.isolateAssistantText !== "off" || settings.avoidLeadingEnglish || settings.anchorAllLines)) {
       await ctx.session.hook("http.response", (event) => {
         if (event.kind !== "primary") return
         if (!event.response.ok) return
@@ -95,8 +95,8 @@ const plugin: Plugin.Plugin = {
           // assistant turns. Strip them before formatting again so pre-isolated
           // lines still get localized list markers and a visible RTL anchor.
           const normalized = stripDirectionalControls(text)
-          const prepared = settings.avoidLeadingEnglish
-            ? guardLeadingEnglish(normalized, settings.leadingPersianPrefix)
+          const prepared = settings.avoidLeadingEnglish || settings.anchorAllLines
+            ? guardLeadingEnglish(normalized, settings.leadingPersianPrefix, settings.anchorAllLines)
             : normalized
           return settings.isolateAssistantText === "off"
             ? prepared
@@ -106,6 +106,7 @@ const plugin: Plugin.Plugin = {
       debug("assistant stream isolation active", {
         mode: settings.isolateAssistantText,
         opening: settings.avoidLeadingEnglish,
+        anchorAllLines: settings.anchorAllLines,
       })
     }
   },

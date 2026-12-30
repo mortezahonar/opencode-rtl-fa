@@ -184,6 +184,34 @@ test("guards a leading English word without disturbing Markdown markers", () => 
   assert.equal(guardLeadingEnglish("Hello world", "؛"), "؛ Hello world")
 })
 
+test("anchors every non-code line when anchorAllLines is enabled", () => {
+  const source = [
+    "§12§ سلام دنیا",
+    "",
+    "Hello world",
+    "- خط تیره‌دار",
+    "## عنوان",
+    "1. `views/items/default_smart.php`: متن فارسی",
+    "```js",
+    "const x = 1",
+    "```",
+    "    indented code",
+  ].join("\n")
+  const output = guardLeadingEnglish(source, "ج_", true)
+  const lines = output.split("\n")
+  assert.equal(lines[0], "§12§ ج_ سلام دنیا")
+  assert.equal(lines[1], "")
+  assert.equal(lines[2], "ج_ Hello world")
+  assert.equal(lines[3], "ج_ - خط تیره‌دار")
+  assert.equal(lines[4], "ج_ ## عنوان")
+  assert.equal(lines[5], "ج_ ۱. `views/items/default_smart.php`: متن فارسی")
+  assert.equal(lines[6], "```js")
+  assert.equal(lines[7], "const x = 1")
+  assert.equal(lines[8], "```")
+  assert.equal(lines[9], "    indented code")
+  assert.equal(guardLeadingEnglish(output, "ج_", true), output)
+})
+
 test("converts ordered-list numbers to Persian digits in RTL lines", () => {
   const options = normalizeOptions({ isolateAssistantText: "auto" })
   const output = formatRtlText("1. مورد اول\n2. مورد دوم", "auto", options)
