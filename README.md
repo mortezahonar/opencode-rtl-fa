@@ -50,7 +50,6 @@ npm run build
         "isolateUserMessages": "auto",
         "isolateAssistantText": "auto",
         "isolateToolOutput": "off",
-        "avoidLeadingEnglish": true,
         "anchorAllLines": true,
         "alignRtlParagraphs": false,
         "notifyOnStart": true

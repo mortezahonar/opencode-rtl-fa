@@ -289,6 +289,8 @@ test("adds the opening rule to system guidance only when enabled", () => {
   assert.ok(off)
   assert.ok(on?.includes("never start a line with an English word"))
   assert.ok(!off.includes("never start a line with an English word"))
+  const anchored = systemPrompt(normalizeOptions({ language: "fa", avoidLeadingEnglish: true, anchorAllLines: true }))
+  assert.ok(!anchored?.includes("never start a line with an English word"))
 })
 
 test("guards every prose line but leaves code blocks untouched", () => {

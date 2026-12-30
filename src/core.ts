@@ -515,7 +515,7 @@ export function systemPrompt(options: NormalizedRtlOptions): string | undefined 
     "Do not insert bidi control characters manually; the plugin handles visual layout.",
   ]
 
-  if (options.avoidLeadingEnglish || options.anchorAllLines) {
+  if (options.avoidLeadingEnglish && !options.anchorAllLines) {
     guidance.push("When the user writes Persian, start every non-code line of a reply with a Persian word; never start a line with an English word.")
   }
 
