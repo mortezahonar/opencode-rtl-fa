@@ -423,14 +423,11 @@ export function guardLeadingEnglish(text: string, prefix: string, anchorAllLines
     const body = line.slice(tag.length)
     if (anchorAllLines) {
       if (!body.trim()) continue
-      const cleanedBody = body.replace(LEADING_BIDI, "")
-      const alreadyAnchored =
-        cleanedBody.startsWith(`${cleanedPrefix} `) || cleanedBody.startsWith(`${cleanedPrefix}\t`)
-      const localizedBody = alreadyAnchored ? cleanedBody : localizeRtlOrderedListMarker(cleanedBody)
-      if (alreadyAnchored) {
-        parts[index] = anchorInlineEnglish(`${tag}${localizedBody}`, cleanedPrefix)
-        continue
+      let content = body.replace(LEADING_BIDI, "").trimStart()
+      while (content.startsWith(`${cleanedPrefix}${separator}`) || content === cleanedPrefix) {
+        content = content === cleanedPrefix ? "" : content.slice((cleanedPrefix + separator).length).trimStart()
       }
+      const localizedBody = localizeRtlOrderedListMarker(content)
       const usableWidth = wrapColumn > 0 ? wrapColumn - visualWidth(`${cleanedPrefix}${separator}`) : 0
       const segments =
         usableWidth > 0 ? wrapAnchoredText(localizedBody, usableWidth) : [localizedBody]

@@ -213,11 +213,21 @@ test("anchors every non-code line when anchorAllLines is enabled", () => {
 })
 
 test("wraps long anchored lines so every visual line starts with the prefix", () => {
-  const long = "این یک خط بلند فارسی است که باید در چند سطر شکسته شود تا هر سطر با پیشوند ج_ شروع شود و هیچ سطری بدون پیشوند نماند و متن از سمت راست درست دیده شود."
+  const long = "این یک خط بلند فارسی است که باید در چند سطر شکسته شود تا هر سطر با پیشوند شروع شود و هیچ سطری بدون پیشوند نماند و متن از سمت راست درست دیده شود."
   const output = guardLeadingEnglish(long, "ج_", true, 40)
   const lines = output.split("\n")
   assert.ok(lines.length > 1)
   for (const line of lines) assert.ok(line.startsWith("ج_ "), line)
+  assert.equal(guardLeadingEnglish(output, "ج_", true, 40), output)
+})
+
+test("re-wraps and canonicalizes lines that already carry a model-written prefix", () => {
+  const long = "ج_ این خط از قبل با پیشوند آمده و طولانی است و باید باز هم به چند بخش کوتاه‌تر شکسته شود تا همهٔ خطوط نمایشی با یک پیشوند یکدست شروع شوند."
+  const output = guardLeadingEnglish(long, "ج_", true, 40)
+  const lines = output.split("\n")
+  assert.ok(lines.length > 1)
+  for (const line of lines) assert.ok(line.startsWith("ج_ "), line)
+  assert.ok(!output.includes("ج_ ج_"))
   assert.equal(guardLeadingEnglish(output, "ج_", true, 40), output)
 })
 

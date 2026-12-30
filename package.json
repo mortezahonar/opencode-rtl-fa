@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "opencode-rtl-fa",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Persian-first RTL support for OpenCode 2: system guidance, bidi isolation, safe stream rewriting and TUI checks.",
   "type": "module",
   "license": "GPL-2.0-or-later",
