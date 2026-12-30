@@ -81,7 +81,7 @@ npm run build
 | `rtlWrapColumn` / `rtlAlignColumn` | `96` | تنظیمات تراز ترمینال. |
 | `wrapRtlMarkdown` | `"off"` | پوشش تجربی `<div dir="rtl">`; پیشفرض خاموش. |
 | `avoidLeadingEnglish` | `false` | اگر هر خط با کلمهٔ انگلیسی شروع شود، پیشوند فارسی اضافه می‌کند. |
-| `anchorAllLines` | `false` | پیشوند فارسی را به ابتدای همهٔ خطوط غیرکد اضافه می‌کند تا جهت خط همیشه راست‌به‌چپ باشد. |
+| `anchorAllLines` | `false` | پیشوند فارسی را به ابتدای همهٔ خطوط غیرکد اضافه می‌کند و خطوط بلندتر از `rtlWrapColumn` را می‌شکند تا هر سطر نمایشی هم با پیشوند شروع شود. |
 | `leadingPersianPrefix` | `"ج_"` | پیشوند برای `avoidLeadingEnglish`؛ مثلاً `"ج_"`، `"خب"`، `"؛"` یا `"\u061C"`. |
 | `directionEnv` | `true` | ارسال متغیرهای `OPENCODE_RTL_*` به ابزار shell. |
 | `includeLanguageHint` | `true` | اضافه کردن خط زبان به system prompt. |

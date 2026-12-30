@@ -395,7 +395,7 @@ const LEADING_ENGLISH_WORD = /^[A-Za-z][A-Za-z0-9'\u2019_-]*/u
  * are preserved so headings, lists, quotes and emphasis stay valid. Fenced and
  * indented code lines are left untouched.
  */
-export function guardLeadingEnglish(text: string, prefix: string, anchorAllLines = false): string {
+export function guardLeadingEnglish(text: string, prefix: string, anchorAllLines = false, wrapColumn = 0): string {
   if (!text) return text
   const cleanedPrefix = prefix.trim()
   if (!cleanedPrefix) return text
@@ -427,10 +427,21 @@ export function guardLeadingEnglish(text: string, prefix: string, anchorAllLines
       const alreadyAnchored =
         cleanedBody.startsWith(`${cleanedPrefix} `) || cleanedBody.startsWith(`${cleanedPrefix}\t`)
       const localizedBody = alreadyAnchored ? cleanedBody : localizeRtlOrderedListMarker(cleanedBody)
-      const anchored = alreadyAnchored
-        ? `${tag}${localizedBody}`
-        : `${tag}${cleanedPrefix}${separator}${localizedBody}`
-      parts[index] = anchorInlineEnglish(anchored, cleanedPrefix)
+      if (alreadyAnchored) {
+        parts[index] = anchorInlineEnglish(`${tag}${localizedBody}`, cleanedPrefix)
+        continue
+      }
+      const usableWidth = wrapColumn > 0 ? wrapColumn - visualWidth(`${cleanedPrefix}${separator}`) : 0
+      const segments =
+        usableWidth > 0 ? wrapAnchoredText(localizedBody, usableWidth) : [localizedBody]
+      parts[index] = segments
+        .map((segment, segmentIndex) =>
+          anchorInlineEnglish(
+            `${segmentIndex === 0 ? tag : ""}${cleanedPrefix}${separator}${segment}`,
+            cleanedPrefix,
+          ),
+        )
+        .join("\n")
       continue
     }
     const leading = body.match(LEADING_MARKUP)?.[1] ?? ""
@@ -496,6 +507,50 @@ function anchorEnglishRuns(text: string, prefix: string): string {
     if (before === `${prefix} ` || before === prefix) return full
     return `${lead}${RLM}${LRI}${phrase}${PDI}`
   })
+}
+
+function wrapAnchoredText(text: string, maxWidth: number): string[] {
+  if (visualWidth(text) <= maxWidth) return [text]
+  const tokens: string[] = []
+  let current = ""
+  let fence = ""
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index]!
+    if (char === "`") {
+      let run = 1
+      while (text[index + run] === "`") run += 1
+      const marker = "`".repeat(run)
+      if (!fence) fence = marker
+      else if (fence === marker) fence = ""
+      current += marker
+      index += run - 1
+      continue
+    }
+    if (!fence && (char === " " || char === "\t")) {
+      if (current) {
+        tokens.push(current)
+        current = ""
+      }
+      continue
+    }
+    current += char
+  }
+  if (current) tokens.push(current)
+  if (!tokens.length) return [text]
+
+  const lines: string[] = []
+  let line = ""
+  for (const token of tokens) {
+    const candidate = line ? `${line} ${token}` : token
+    if (line && visualWidth(candidate) > maxWidth) {
+      lines.push(line)
+      line = token
+    } else {
+      line = candidate
+    }
+  }
+  if (line) lines.push(line)
+  return lines
 }
 
 export function systemPrompt(options: NormalizedRtlOptions): string | undefined {

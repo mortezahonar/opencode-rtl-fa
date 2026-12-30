@@ -96,7 +96,12 @@ const plugin: Plugin.Plugin = {
           // lines still get localized list markers and a visible RTL anchor.
           const normalized = stripDirectionalControls(text)
           const prepared = settings.avoidLeadingEnglish || settings.anchorAllLines
-            ? guardLeadingEnglish(normalized, settings.leadingPersianPrefix, settings.anchorAllLines)
+            ? guardLeadingEnglish(
+                normalized,
+                settings.leadingPersianPrefix,
+                settings.anchorAllLines,
+                settings.anchorAllLines ? settings.rtlWrapColumn : 0,
+              )
             : normalized
           return settings.isolateAssistantText === "off"
             ? prepared

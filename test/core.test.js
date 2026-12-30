@@ -212,6 +212,22 @@ test("anchors every non-code line when anchorAllLines is enabled", () => {
   assert.equal(guardLeadingEnglish(output, "ج_", true), output)
 })
 
+test("wraps long anchored lines so every visual line starts with the prefix", () => {
+  const long = "این یک خط بلند فارسی است که باید در چند سطر شکسته شود تا هر سطر با پیشوند ج_ شروع شود و هیچ سطری بدون پیشوند نماند و متن از سمت راست درست دیده شود."
+  const output = guardLeadingEnglish(long, "ج_", true, 40)
+  const lines = output.split("\n")
+  assert.ok(lines.length > 1)
+  for (const line of lines) assert.ok(line.startsWith("ج_ "), line)
+  assert.equal(guardLeadingEnglish(output, "ج_", true, 40), output)
+})
+
+test("does not split inline code while wrapping anchored lines", () => {
+  const source = "متن `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')` و ادامهٔ توضیح طولانی برای آزمایش شکستن خط در چند بخش دیگر."
+  const output = guardLeadingEnglish(source, "ج_", true, 35)
+  assert.ok(output.includes("`htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`"))
+  for (const line of output.split("\n")) assert.ok(line.startsWith("ج_ "))
+})
+
 test("converts ordered-list numbers to Persian digits in RTL lines", () => {
   const options = normalizeOptions({ isolateAssistantText: "auto" })
   const output = formatRtlText("1. مورد اول\n2. مورد دوم", "auto", options)
